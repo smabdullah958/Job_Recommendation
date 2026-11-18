@@ -1,0 +1,32 @@
+name: ai-career-assistant
+
+services:
+  backend:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+
+    container_name: ai-career-backend
+
+    ports:
+      - "5000:5000"
+
+    env_file:
+      - ./Backend/.env
+
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+
+    container_name: ai-career-frontend
+
+    ports:
+      - "3000:3000"
+
+    env_file:
+      - ./Frontend/.env
+
+    restart: unless-stopped
