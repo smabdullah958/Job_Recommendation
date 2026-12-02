@@ -48,7 +48,7 @@ const CreateAccountThroughGoogle = async (req, res) => {
         credits_allocated: 10,
         allocation_type: "signup",
       },
-      newUser._id,
+      user._id,
     );
 
     // Generate JWT
@@ -77,7 +77,7 @@ const CreateAccountThroughGoogle = async (req, res) => {
 
     //send notificaiton to  a user
     let notification = await SendNotification(
-      newUser._id,
+      user._id,
       "New_User",
       "Welcome to our platform",
       "Thank you for signing up! We are excited to have you on board. Explore our features and enjoy your experience.",
@@ -89,7 +89,7 @@ const CreateAccountThroughGoogle = async (req, res) => {
     let adminNotification = await SendAdminNotification(
       "New_User",
       "A new user has signed up",
-      `User ${newUser.Name} has signed up for an account.`,
+      `User ${user.Name} has signed up for an account.`,
     );
 
     console.log("notification sent to admin : ", adminNotification);
@@ -104,7 +104,7 @@ const CreateAccountThroughGoogle = async (req, res) => {
       UserId: user._id,
     });
   } catch (error) {
-    console.log(error);
+    console.log("internal error ", error);
 
     return res.status(500).json({
       message: "Something went wrong",

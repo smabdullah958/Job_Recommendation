@@ -27,10 +27,11 @@
     "node": "22.x"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node Server.js",
     "dev": "nodemon Server.js",
-    "build": "npm install"
+    "build": "npm install",
+    "lint": "eslint .",
+    "test": "node --test"
   },
   "keywords": [],
   "author": "",

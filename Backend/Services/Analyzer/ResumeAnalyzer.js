@@ -104,8 +104,6 @@ const Analyzer = async (PDFText, Role, Experience, onChunk) => {
         message: error.message,
         responseLength: raw.length,
       });
-
-      throw new Error("The AI returned incomplete or invalid JSON.");
     }
 
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
