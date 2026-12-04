@@ -6,8 +6,8 @@ let ResumeValidator = [
     .withMessage("Name is required")
     .isLength({ min: 5 })
     .withMessage("minimum 5 character")
-    .isLength({ max: 50 })
-    .withMessage("maximum 50 character is allowed")
+    .isLength({ max: 100 })
+    .withMessage("maximum 100 character is allowed")
     .matches(/^[a-zA-Z\s]+$/)
     .withMessage("only alphabet are allowed"),
 
@@ -47,8 +47,8 @@ let ResumeValidator = [
   body("Summary")
     .notEmpty()
     .withMessage("Summary is required")
-    .isLength({ max: 500 })
-    .withMessage("maximum 500 character is allowed"),
+    .isLength({ max: 2000 })
+    .withMessage("maximum 2000 character is allowed"),
 
   // skills
   body("Skills")
@@ -67,15 +67,15 @@ let ResumeValidator = [
   body("Projects.*.title")
     .notEmpty()
     .withMessage("Project title is required")
-    .isLength({ max: 50 })
-    .withMessage("Max 50 characters")
+    .isLength({ max: 100 })
+    .withMessage("Max 100 characters")
     .withMessage("only alphabet are allowed"),
 
   body("Projects.*.description")
     .notEmpty()
     .withMessage("Project description is required")
-    .isLength({ max: 200 })
-    .withMessage("Max 200 characters"),
+    .isLength({ max: 1000 })
+    .withMessage("Max 1000 characters"),
 
   body("Projects.*.link")
     .optional({ checkFalsy: true })
@@ -96,15 +96,15 @@ let ResumeValidator = [
   body("Experience.*.Role")
     .notEmpty()
     .withMessage("Role is required")
-    .isLength({ max: 50 })
-    .withMessage("Max 50 characters")
+    .isLength({ max: 100 })
+    .withMessage("Max 100 characters")
     .withMessage("only alphabet are allowed"),
 
   body("Experience.*.CompanyName")
     .notEmpty()
     .withMessage("Company name is required")
-    .isLength({ max: 50 })
-    .withMessage("Max 50 characters")
+    .isLength({ max: 100 })
+    .withMessage("Max 100 characters")
     .withMessage("only alphabet are allowed"),
 
   body("Experience.*.StartDate")
@@ -123,8 +123,8 @@ let ResumeValidator = [
   body("Experience.*.Description")
     .notEmpty()
     .withMessage("Description is required")
-    .isLength({ max: 200 })
-    .withMessage("Max 200 characters"),
+    .isLength({ max: 1000 })
+    .withMessage("Max 1000 characters"),
 
   // certification
   body("Certifications")
@@ -135,15 +135,15 @@ let ResumeValidator = [
   body("Certifications.*.NameOfInstitute")
     .notEmpty()
     .withMessage("Institution name is required")
-    .isLength({ max: 50 })
-    .withMessage("Max 50 characters")
+    .isLength({ max: 100 })
+    .withMessage("Max 100 characters")
     .withMessage("only alphabet are allowed"),
 
   body("Certifications.*.CertifcateName")
     .notEmpty()
     .withMessage("Certificate name is required")
-    .isLength({ max: 50 })
-    .withMessage("Max 50 characters")
+    .isLength({ max: 100 })
+    .withMessage("Max 100 characters")
     .withMessage("only alphabet are allowed"),
 
   body("Certifications.*.IssueDate")
@@ -161,22 +161,22 @@ let ResumeValidator = [
   body("Education.*.nameOfInstitute")
     .notEmpty()
     .withMessage("Institution name is required")
-    .isLength({ max: 50 })
-    .withMessage("Max 50 characters")
+    .isLength({ max: 100 })
+    .withMessage("Max 100 characters")
     .withMessage("only alphabet are allowed"),
 
   body("Education.*.degree")
     .notEmpty()
     .withMessage("Degree is required")
-    .isLength({ max: 50 })
-    .withMessage("Max 50 characters")
+    .isLength({ max: 100 })
+    .withMessage("Max 100 characters")
     .withMessage("only alphabet are allowed"),
 
   body("Education.*.fieldOfStudy")
     .notEmpty()
     .withMessage("Field of study is required")
-    .isLength({ max: 50 })
-    .withMessage("Max 50 characters")
+    .isLength({ max: 100 })
+    .withMessage("Max 100 characters")
     .withMessage("only alphabet are allowed"),
 
   body("Education.*.graduationYear")

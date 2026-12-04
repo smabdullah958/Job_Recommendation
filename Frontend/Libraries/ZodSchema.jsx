@@ -6,7 +6,7 @@ export const ResumeSchema = z.object({
     .string()
     .nonempty("name is required")
     .min(5, "Name must be at least 5 characters")
-    .max(50, "Name must be less than 50 characters long"),
+    .max(100, "Name must be less than 100 characters long"),
 
   email: z
     .string()
@@ -22,7 +22,7 @@ export const ResumeSchema = z.object({
     .string()
     .nonempty("Role is required")
     .regex(/^[a-zA-Z\s]+$/, "only alphabet are allowed")
-    .max(50, "Role must be less than 50 characters long"),
+    .max(100, "Role must be less than 100 characters long"),
 
   portfolio: z
     .string()
@@ -40,7 +40,7 @@ export const ResumeSchema = z.object({
   Summary: z
     .string()
     .nonempty("Summary is required")
-    .max(500, "Summary must be less than 500 characters"),
+    .max(2000, "Summary must be less than 2000 characters"),
 
   //skills and projects
   Skills: z
@@ -64,7 +64,7 @@ export const ResumeSchema = z.object({
         description: z
           .string()
           .nonempty("Project description is required")
-          .max(200, "Description must be less than 200 characters"),
+          .max(1000, "Description must be less than 1000 characters"),
 
         link: z
           .string()
@@ -89,17 +89,17 @@ export const ResumeSchema = z.object({
         .object({
           Role: z
             .string()
-            .max(50, "Role must be less than 50 characters long")
+            .max(100, "Role must be less than 100 characters long")
             .nonempty("Role is required"),
 
           Description: z
             .string()
             .nonempty("Description is required")
-            .max(200, "Description must be less than 200 characters"),
+            .max(1000, "Description must be less than 1000 characters"),
 
           CompanyName: z
             .string()
-            .max(50, "Company name must be less than 50 characters long")
+            .max(100, "Company name must be less than 100 characters long")
             .nonempty("Company name is required"),
 
           StartDate: z.string().nonempty("Start date is required"),
@@ -131,12 +131,12 @@ export const ResumeSchema = z.object({
         NameOfInstitute: z
           .string()
           .nonempty("Institution name is required")
-          .max(50, "Institution name must be less than 50 characters"),
+          .max(100, "Institution name must be less than 100 characters"),
 
         CertifcateName: z
           .string()
           .nonempty("Certificate name is required")
-          .max(50, "Certificate name must be less than 50 characters"),
+          .max(100, "Certificate name must be less than 100 characters"),
 
         IssueDate: z.string().nonempty("Date is required"),
       }),
@@ -149,17 +149,17 @@ export const ResumeSchema = z.object({
       nameOfInstitute: z
         .string()
         .nonempty("Institution name is required")
-        .max(50, "Institution name must be less than 50 characters long"),
+        .max(100, "Institution name must be less than 100 characters long"),
 
       degree: z
         .string()
         .nonempty("Degree is required")
-        .max(50, "Degree must be less than 50 characters long"),
+        .max(100, "Degree must be less than 100 characters long"),
 
       fieldOfStudy: z
         .string()
         .nonempty("Field of study is required")
-        .max(50, "Field of study must be less than 50 characters long"),
+        .max(100, "Field of study must be less than 100 characters long"),
 
       graduationYear: z.string().nonempty("Graduation year is required"),
     }),

@@ -20,30 +20,34 @@ const BoldDownloadPDF = ({ response = {} }) => {
 
     const pageWidth = 210;
     const pageHeight = 297;
+    const maxPages = 3;
+    const pixelsToMillimeters = 25.4 / 96;
+    const pointsToMillimeters = 25.4 / 72;
+    const verticalPageMargin = 20 * pixelsToMillimeters;
+    const horizontalPageMargin = 12 * pixelsToMillimeters;
 
     // =========================================================
     // CV GEOMETRY
-    // IMPORTANT:
-    // NO SPACING / GAP / PADDING / MARGIN VALUES CHANGED
     // =========================================================
 
     const headerHeight = 32;
+    const contentStartY = headerHeight + 8;
+    const contentBottomY = pageHeight - verticalPageMargin;
+    const firstPageContentHeight = contentBottomY - contentStartY;
+    const followingPageContentHeight = contentBottomY - verticalPageMargin;
 
     // =========================================================
     // CHANGED:
     // Sidebar is now on the RIGHT
     // =========================================================
 
-    const sidebarX = pageWidth - 64;
-
     const sidebarWidth = 64;
+    const sidebarX = pageWidth - horizontalPageMargin - sidebarWidth;
 
     const columnGap = 7;
 
     const sidebarPaddingX = 6.5;
     const sidebarPaddingY = 8;
-
-    const mainRightMargin = 16;
 
     const mainPaddingY = 8;
 
@@ -52,13 +56,13 @@ const BoldDownloadPDF = ({ response = {} }) => {
     // Main content is now on the LEFT
     // =========================================================
 
-    const mainX = mainRightMargin;
+    const mainX = horizontalPageMargin;
 
     // Sidebar internal width remains EXACTLY the same
     const sidebarContentWidth = sidebarWidth - sidebarPaddingX * 2;
 
-    // Main content width remains EXACTLY the same
-    const mainWidth = pageWidth - mainX - sidebarWidth - columnGap;
+    // Keep the main column clear of the sidebar and page edges.
+    const mainWidth = sidebarX - mainX - columnGap;
 
     // =========================================================
     // COLORS
@@ -119,6 +123,149 @@ const BoldDownloadPDF = ({ response = {} }) => {
       pdf.setFillColor(...color);
     };
 
+    const rawText = pdf.text.bind(pdf);
+    const rawLine = pdf.line.bind(pdf);
+    const rawCircle = pdf.circle.bind(pdf);
+    const rawRect = pdf.rect.bind(pdf);
+    let pageCount = 1;
+    let contentTruncated = false;
+
+    const drawPageChrome = (page) => {
+      const sidebarTop = page === 1 ? headerHeight : verticalPageMargin;
+
+      fillColor(colors.black);
+      rawRect(
+        sidebarX,
+        sidebarTop,
+        0.8,
+        contentBottomY - sidebarTop,
+        "F",
+      );
+
+      if (page !== 1) return;
+
+      textColor(colors.black);
+      pdf.setCharSpace(0);
+      font(30, "bold");
+      rawText(
+        response.name || "Your Name",
+        pageWidth / 2,
+        verticalPageMargin + 9.1,
+        { align: "center" },
+      );
+
+      font(14, "bold");
+      rawText(
+        String(response.Role || "Your Role").toUpperCase(),
+        pageWidth / 2,
+        verticalPageMargin + 16.8,
+        { align: "center" },
+      );
+    };
+
+    const setPageForY = (y) => {
+      if (y < contentStartY) {
+        pdf.setPage(1);
+        return { page: 1, y };
+      }
+
+      const afterFirstPage = y - contentStartY - firstPageContentHeight;
+      const page =
+        afterFirstPage < 0
+          ? 1
+          : 2 + Math.floor(afterFirstPage / followingPageContentHeight);
+      if (page > maxPages) {
+        contentTruncated = true;
+        return null;
+      }
+
+      while (pageCount < page) {
+        pdf.addPage();
+        pageCount += 1;
+        const currentFont = pdf.getFont();
+        const currentFontSize = pdf.getFontSize();
+        const currentTextColor = pdf.getTextColor();
+        const currentFillColor = pdf.getFillColor();
+        const currentCharSpace = pdf.getCharSpace();
+        drawPageChrome(pageCount);
+        pdf.setFont(currentFont.fontName, currentFont.fontStyle);
+        pdf.setFontSize(currentFontSize);
+        pdf.setTextColor(currentTextColor);
+        pdf.setFillColor(currentFillColor);
+        pdf.setCharSpace(currentCharSpace);
+      }
+
+      pdf.setPage(page);
+      return {
+        page,
+        y:
+          page === 1
+            ? contentStartY + (y - contentStartY)
+            : verticalPageMargin +
+              (afterFirstPage % followingPageContentHeight),
+      };
+    };
+
+    // The existing layout uses a continuous Y position; map it onto pages
+    // while preserving the same flow independently in both columns.
+    pdf.text = (value, x, y, ...args) => {
+      const lines = Array.isArray(value) ? value : [value];
+      const lineHeight = pdf.getLineHeight() * pointsToMillimeters;
+      let position = setPageForY(y);
+      if (!position) return pdf;
+
+      let lineIndex = 0;
+      let lineY = position.y;
+      while (lineIndex < lines.length) {
+        let availableLines = Math.floor(
+          (contentBottomY - lineY) / lineHeight,
+        ) + 1;
+
+        if (availableLines <= 0) {
+          const nextPageY =
+            contentStartY +
+            firstPageContentHeight +
+            (position.page - 1) * followingPageContentHeight;
+          position = setPageForY(nextPageY);
+          if (!position) break;
+          lineY = position.y;
+          availableLines = Math.floor(
+            (contentBottomY - lineY) / lineHeight,
+          ) + 1;
+        }
+
+        const chunk = lines.slice(lineIndex, lineIndex + availableLines);
+        rawText(chunk, x, lineY, ...args);
+        lineIndex += chunk.length;
+
+        if (lineIndex < lines.length) {
+          const nextPageY =
+            contentStartY +
+            firstPageContentHeight +
+            (position.page - 1) * followingPageContentHeight;
+          position = setPageForY(nextPageY);
+          if (!position) break;
+          lineY = position.y;
+        }
+      }
+
+      return pdf;
+    };
+
+    pdf.line = (x1, y1, x2, y2) => {
+      const position = setPageForY(y1);
+      if (position) rawLine(x1, position.y, x2, position.y + (y2 - y1));
+      return pdf;
+    };
+
+    pdf.circle = (x, y, radius, style) => {
+      const position = setPageForY(y);
+      if (position) rawCircle(x, position.y, radius, style);
+      return pdf;
+    };
+
+    drawPageChrome(1);
+
     // =========================================================
     // MAIN SECTION TITLE
     // =========================================================
@@ -176,8 +323,8 @@ const BoldDownloadPDF = ({ response = {} }) => {
     // WRAPPED TEXT
     // =========================================================
 
-    const wrapText = (text, width, size = 8.5) => {
-      font(size, "normal");
+    const wrapText = (text, width, size = 8.5, style = "normal") => {
+      font(size, style);
 
       return pdf.splitTextToSize(String(text), width);
     };
@@ -240,67 +387,6 @@ const BoldDownloadPDF = ({ response = {} }) => {
 
       return yPosition;
     };
-
-    // =========================================================
-    // BACKGROUND
-    // =========================================================
-
-    // =========================================================
-    // CHANGED:
-    // NO COLORED HEADER BACKGROUND
-    // NO SIDEBAR BACKGROUND
-    // =========================================================
-
-    // Header remains WHITE/default.
-
-    // Sidebar remains WHITE/default.
-
-    // =========================================================
-    // SIDEBAR BORDER
-    // =========================================================
-    // CHANGED:
-    // Sidebar is now on RIGHT, so border is on its LEFT edge.
-    // =========================================================
-
-    fillColor(colors.black);
-
-    pdf.rect(sidebarX, headerHeight, 0.8, pageHeight - headerHeight, "F");
-
-    // =========================================================
-    // HEADER
-    // =========================================================
-
-    // CHANGED:
-    // Header text is now BLACK instead of white.
-
-    textColor(colors.black);
-
-    font(30, "bold");
-
-    pdf.text(response.name || "Your Name", pageWidth / 2, 12.8, {
-      align: "center",
-    });
-
-    // =========================================================
-    // ROLE
-    // =========================================================
-
-    textColor(colors.black);
-
-    font(14, "bold");
-
-    pdf.setCharSpace(0);
-
-    pdf.text(
-      String(response.Role || "Your Role").toUpperCase(),
-      pageWidth / 2,
-      20.5,
-      {
-        align: "center",
-      },
-    );
-
-    pdf.setCharSpace(0);
 
     // =========================================================
     // RIGHT SIDEBAR
@@ -630,7 +716,7 @@ const BoldDownloadPDF = ({ response = {} }) => {
         if (project.link) {
           textColor(colors.text);
 
-          font(7, "normal");
+          font(7, "bold");
 
           const liveDemoText = `Live Demo: ${project.link}`;
 
@@ -648,7 +734,7 @@ const BoldDownloadPDF = ({ response = {} }) => {
         if (project.Github) {
           textColor(colors.text);
 
-          font(7, "normal");
+          font(7, "bold");
 
           const githubText = `GitHub: ${project.Github}`;
 
@@ -676,6 +762,12 @@ const BoldDownloadPDF = ({ response = {} }) => {
     // =========================================================
 
     pdf.save("Bold-Resume.pdf");
+
+    if (contentTruncated) {
+      window.alert(
+        "This resume exceeds the 3-page limit. Some content was omitted; shorten your resume and download it again.",
+      );
+    }
   };
 
   // =========================================================

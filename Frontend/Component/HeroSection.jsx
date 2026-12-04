@@ -16,7 +16,7 @@ const HeroSection = () => {
 
   return (
     <div>
-      <section className="text-center py-10 sm:pt-20 lg:pt-28 px-5 2xl:h-[45vh] content-center  ">
+      <section className="text-center py-10 sm:pt-20 lg:pt-28 px-5 2xl:h-[85vh] content-center  ">
         <h1 className="text-4xl sm:text-5xl lg:text-6xl  md:px-20 font-extrabold text-gray-800">
           Turn your experience into a{" "}
           <span className="text-indigo-600"> professional resume </span> in
