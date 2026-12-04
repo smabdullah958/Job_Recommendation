@@ -20,26 +20,27 @@ const ProfessionalDownloadPDF = ({ response = {} }) => {
 
     const pageWidth = 210;
     const pageHeight = 297;
+    const maxPages = 3;
+    const pixelsToMillimeters = 25.4 / 96;
+    const pointsToMillimeters = 25.4 / 72;
+    const verticalPageMargin = 20 * pixelsToMillimeters;
+    const horizontalPageMargin = 10 * pixelsToMillimeters;
 
     // =========================================================
-    // MODERN CV GEOMETRY
-    // IMPORTANT:
-    // ONLY COLUMN POSITION HAS BEEN SWAPPED
-    // NO PADDING / MARGIN / GAP VALUES CHANGED
+    // PROFESSIONAL CV GEOMETRY
     // =========================================================
 
-    // Header remains full width
     const headerHeight = 32;
+    const headerTop = verticalPageMargin;
+    const headerBottom = headerTop + headerHeight;
+    const contentBottomY = pageHeight - verticalPageMargin;
+    const contentStartY = headerBottom + 10;
 
     // ---------------------------------------------------------
     // MAIN CONTENT IS NOW ON THE LEFT
     // ---------------------------------------------------------
 
-    // This keeps the same 16mm margin value.
-    // It is now used as the LEFT position of main content.
-    const mainLeftMargin = 16;
-
-    let mainPaddingY = 10;
+    const mainLeftMargin = horizontalPageMargin;
 
     // Space between main content and sidebar
     // SAME VALUE AS BEFORE
@@ -60,22 +61,12 @@ const ProfessionalDownloadPDF = ({ response = {} }) => {
     // MAIN CONTENT
     // ---------------------------------------------------------
 
-    // SAME main content width calculation/value
-    // Previous mainWidth was:
-    // pageWidth - mainX - mainRightMargin
-    //
-    // Previous result:
-    // 210 - 71 - 16 = 123mm
-    //
-    // We keep that exact 123mm width.
-    const mainWidth = 123;
-
-    // Main content now starts from LEFT
+    // Main content now starts from the left page margin.
     const mainX = mainLeftMargin;
 
-    // Sidebar now starts after:
-    // main content + column gap
-    const sidebarX = mainX + mainWidth + columnGap;
+    const sidebarX = pageWidth - horizontalPageMargin - sidebarWidth;
+
+    const mainWidth = sidebarX - mainX - columnGap;
 
     // Sidebar content width remains EXACTLY the same
     const sidebarContentWidth = sidebarWidth - sidebarPaddingX * 2;
@@ -155,6 +146,157 @@ const ProfessionalDownloadPDF = ({ response = {} }) => {
     const fillColor = (color) => {
       pdf.setFillColor(...color);
     };
+
+    const rawText = pdf.text.bind(pdf);
+    const rawLine = pdf.line.bind(pdf);
+    const rawCircle = pdf.circle.bind(pdf);
+    const rawRect = pdf.rect.bind(pdf);
+    let pageCount = 1;
+    let contentTruncated = false;
+    const firstPageContentHeight = contentBottomY - contentStartY;
+    const followingPageContentHeight = contentBottomY - verticalPageMargin;
+
+    const drawPageChrome = (page) => {
+      const sidebarTop = page === 1 ? headerBottom : verticalPageMargin;
+
+      fillColor(colors.sidebar);
+      rawRect(
+        sidebarX,
+        sidebarTop,
+        sidebarWidth,
+        contentBottomY - sidebarTop,
+        "F",
+      );
+      fillColor(colors.accent);
+      rawRect(sidebarX, sidebarTop, 0.8, contentBottomY - sidebarTop, "F");
+
+      if (page !== 1) return;
+
+      fillColor(colors.header);
+      rawRect(
+        horizontalPageMargin,
+        headerTop,
+        pageWidth - horizontalPageMargin * 2,
+        headerHeight,
+        "F",
+      );
+
+      textColor(colors.white);
+      pdf.setCharSpace(0);
+      font(30, "bold");
+      rawText(response.name || "Your Name", pageWidth / 2, headerTop + 12.8, {
+        align: "center",
+      });
+
+      font(14, "bold");
+      rawText(
+        String(response.Role || "Your Role").toUpperCase(),
+        pageWidth / 2,
+        headerTop + 20.5,
+        { align: "center" },
+      );
+    };
+
+    const setPageForY = (currentY) => {
+      const afterFirstPage =
+        currentY - contentStartY - firstPageContentHeight;
+      const page =
+        afterFirstPage < 0
+          ? 1
+          : 2 + Math.floor(afterFirstPage / followingPageContentHeight);
+
+      if (page > maxPages) {
+        contentTruncated = true;
+        return null;
+      }
+
+      while (pageCount < page) {
+        pdf.addPage();
+        pageCount += 1;
+        const currentFont = pdf.getFont();
+        const currentFontSize = pdf.getFontSize();
+        const currentTextColor = pdf.getTextColor();
+        const currentFillColor = pdf.getFillColor();
+        const currentCharSpace = pdf.getCharSpace();
+        drawPageChrome(pageCount);
+        pdf.setFont(currentFont.fontName, currentFont.fontStyle);
+        pdf.setFontSize(currentFontSize);
+        pdf.setTextColor(currentTextColor);
+        pdf.setFillColor(currentFillColor);
+        pdf.setCharSpace(currentCharSpace);
+      }
+
+      pdf.setPage(page);
+      return {
+        page,
+        y:
+          page === 1
+            ? currentY
+            : verticalPageMargin +
+              (afterFirstPage % followingPageContentHeight),
+      };
+    };
+
+    pdf.text = (value, x, currentY, ...args) => {
+      const lines = Array.isArray(value) ? value : [value];
+      const lineHeight = pdf.getLineHeight() * pointsToMillimeters;
+      let position = setPageForY(currentY);
+      if (!position) return pdf;
+
+      let lineIndex = 0;
+      let lineY = position.y;
+      while (lineIndex < lines.length) {
+        const availableLines =
+          Math.floor((contentBottomY - lineY) / lineHeight) + 1;
+
+        if (availableLines <= 0) {
+          const nextPageY =
+            contentStartY +
+            firstPageContentHeight +
+            (position.page - 1) * followingPageContentHeight;
+          position = setPageForY(nextPageY);
+          if (!position) break;
+          lineY = position.y;
+          continue;
+        }
+
+        const chunk = lines.slice(lineIndex, lineIndex + availableLines);
+        rawText(chunk, x, lineY, ...args);
+        lineIndex += chunk.length;
+
+        if (lineIndex < lines.length) {
+          const nextPageY =
+            contentStartY +
+            firstPageContentHeight +
+            (position.page - 1) * followingPageContentHeight;
+          position = setPageForY(nextPageY);
+          if (!position) break;
+          lineY = position.y;
+        }
+      }
+
+      return pdf;
+    };
+
+    pdf.line = (x1, y1, x2, y2) => {
+      const position = setPageForY(y1);
+      if (position) rawLine(x1, position.y, x2, position.y + (y2 - y1));
+      return pdf;
+    };
+
+    pdf.circle = (x, y, radius, style) => {
+      const position = setPageForY(y);
+      if (position) rawCircle(x, position.y, radius, style);
+      return pdf;
+    };
+
+    pdf.rect = (x, y, width, height, style) => {
+      const position = setPageForY(y);
+      if (position) rawRect(x, position.y, width, height, style);
+      return pdf;
+    };
+
+    drawPageChrome(1);
 
     // =========================================================
     // MAIN SECTION TITLE
@@ -276,78 +418,10 @@ const ProfessionalDownloadPDF = ({ response = {} }) => {
     };
 
     // =========================================================
-    // BACKGROUND
-    // =========================================================
-
-    // ---------------------------------------------------------
-    // FULL WIDTH HEADER
-    // ---------------------------------------------------------
-
-    fillColor(colors.header);
-
-    pdf.rect(0, 0, pageWidth, headerHeight, "F");
-
-    // ---------------------------------------------------------
-    // RIGHT SIDEBAR
-    // ---------------------------------------------------------
-
-    fillColor(colors.sidebar);
-
-    pdf.rect(
-      sidebarX,
-      headerHeight,
-      sidebarWidth,
-      pageHeight - headerHeight,
-      "F",
-    );
-
-    // ---------------------------------------------------------
-    // SIDEBAR BORDER
-    // NOW BORDER IS ON THE LEFT SIDE OF RIGHT SIDEBAR
-    // ---------------------------------------------------------
-
-    fillColor(colors.accent);
-
-    pdf.rect(sidebarX, headerHeight, 0.8, pageHeight - headerHeight, "F");
-
-    // =========================================================
-    // HEADER
-    // =========================================================
-
-    textColor(colors.white);
-
-    font(30, "bold");
-
-    pdf.text(response.name || "Your Name", pageWidth / 2, 12.8, {
-      align: "center",
-    });
-
-    // =========================================================
-    // ROLE
-    // =========================================================
-
-    textColor(colors.white);
-
-    font(14, "bold");
-
-    pdf.setCharSpace(0);
-
-    pdf.text(
-      String(response.Role || "Your Role").toUpperCase(),
-      pageWidth / 2,
-      20.5,
-      {
-        align: "center",
-      },
-    );
-
-    pdf.setCharSpace(0);
-
-    // =========================================================
     // RIGHT SIDEBAR
     // =========================================================
 
-    let sidebarY = headerHeight + sidebarPaddingY;
+    let sidebarY = headerBottom + sidebarPaddingY;
 
     const sidebarContentX = sidebarX + sidebarPaddingX;
 
@@ -525,7 +599,7 @@ const ProfessionalDownloadPDF = ({ response = {} }) => {
     // NOW ON LEFT
     // =========================================================
 
-    let mainY = headerHeight + mainPaddingY;
+    let mainY = contentStartY;
 
     // =========================================================
     // SUMMARY
@@ -560,8 +634,7 @@ const ProfessionalDownloadPDF = ({ response = {} }) => {
         // ---------------------------------------------------
         // DATE
         // IMPORTANT:
-        // Date now aligns with MAIN CONTENT right edge.
-        // No margin/gap changed.
+        // Date aligns with the right edge of the main content column.
         // ---------------------------------------------------
 
         if (experience.StartDate || experience.EndDate) {
@@ -664,7 +737,7 @@ const ProfessionalDownloadPDF = ({ response = {} }) => {
         if (project.link) {
           textColor(colors.brown);
 
-          font(7, "normal");
+          font(7, "bold");
 
           const liveDemoText = `Live Demo: ${project.link}`;
 
@@ -682,7 +755,7 @@ const ProfessionalDownloadPDF = ({ response = {} }) => {
         if (project.Github) {
           textColor(colors.brown);
 
-          font(7, "normal");
+          font(7, "bold");
 
           const githubText = `GitHub: ${project.Github}`;
 
@@ -710,6 +783,12 @@ const ProfessionalDownloadPDF = ({ response = {} }) => {
     // =========================================================
 
     pdf.save("Professional-Resume.pdf");
+
+    if (contentTruncated) {
+      window.alert(
+        "This resume exceeds the 3-page limit. Some content was omitted; shorten your resume and download it again.",
+      );
+    }
   };
 
   // =========================================================

@@ -20,17 +20,23 @@ const DownloadPDF = ({ response = {} }) => {
 
     const pageWidth = 210;
     const pageHeight = 297;
+    const maxPages = 3;
+    const pixelsToMillimeters = 25.4 / 96;
+    const pointsToMillimeters = 25.4 / 72;
+    const verticalPageMargin = 30 * pixelsToMillimeters;
+    const horizontalPageMargin = 20 * pixelsToMillimeters;
 
-    // Screenshot uses a compact page.
-    const margin = 7;
+    const margin = horizontalPageMargin;
 
     const contentWidth = pageWidth - margin * 2;
+    const contentBottomY = pageHeight - verticalPageMargin;
 
     const navy = [38, 57, 86];
     const textColor = [51, 51, 51];
     const lightGray = [238, 241, 245];
 
-    let y = 10;
+    let y = verticalPageMargin + 4.5;
+    let contentTruncated = false;
 
     // =========================================================
     // HELPERS
@@ -137,21 +143,24 @@ const DownloadPDF = ({ response = {} }) => {
     // =========================================================
 
     // NAME
-    navyText(13, "bold");
+    navyText(24, "bold");
 
-    pdf.text(response.name || "S M ABDULLAH", margin, y);
+    pdf.text(response.name || "S M ABDULLAH", pageWidth / 2, y, {
+      align: "center",
+    });
 
     y += 5.5;
 
     // ROLE
     navyText(8, "normal");
 
-    pdf.setCharSpace(1);
+    pdf.setCharSpace(0);
 
     pdf.text(
       String(response.Role || "AI POWERED FULLSTACK DEVELOPER").toUpperCase(),
-      margin,
+      pageWidth / 2,
       y,
+      { align: "center" },
     );
 
     pdf.setCharSpace(0);
@@ -197,6 +206,105 @@ const DownloadPDF = ({ response = {} }) => {
     pdf.line(margin, y, pageWidth - margin, y);
 
     y += 10;
+
+    const rawText = pdf.text.bind(pdf);
+    const rawLine = pdf.line.bind(pdf);
+    const rawRoundedRect = pdf.roundedRect.bind(pdf);
+    let pageCount = 1;
+    const firstPageContentStartY = y;
+    const firstPageContentHeight = contentBottomY - firstPageContentStartY;
+    const followingPageContentHeight = contentBottomY - verticalPageMargin;
+
+    const setPageForY = (currentY) => {
+      const afterFirstPage =
+        currentY - firstPageContentStartY - firstPageContentHeight;
+      const page =
+        afterFirstPage < 0
+          ? 1
+          : 2 + Math.floor(afterFirstPage / followingPageContentHeight);
+
+      if (page > maxPages) {
+        contentTruncated = true;
+        return null;
+      }
+
+      while (pageCount < page) {
+        pdf.addPage();
+        pageCount += 1;
+      }
+
+      pdf.setPage(page);
+      return {
+        page,
+        y:
+          page === 1
+            ? currentY
+            : verticalPageMargin +
+              (afterFirstPage % followingPageContentHeight),
+      };
+    };
+
+    const logicalPageStart = (page) =>
+      page === 1
+        ? firstPageContentStartY
+        : firstPageContentStartY +
+          firstPageContentHeight +
+          (page - 2) * followingPageContentHeight;
+
+    pdf.text = (value, x, currentY, ...args) => {
+      const lines = Array.isArray(value) ? value : [value];
+      const lineHeight = pdf.getLineHeight() * pointsToMillimeters;
+      let position = setPageForY(currentY);
+      if (!position) return pdf;
+
+      let lineIndex = 0;
+      let lineY = position.y;
+      while (lineIndex < lines.length) {
+        const availableLines =
+          Math.floor((contentBottomY - lineY) / lineHeight) + 1;
+
+        if (availableLines <= 0) {
+          const nextPageY =
+            firstPageContentStartY +
+            firstPageContentHeight +
+            (position.page - 1) * followingPageContentHeight;
+          position = setPageForY(nextPageY);
+          if (!position) break;
+          lineY = position.y;
+          continue;
+        }
+
+        const chunk = lines.slice(lineIndex, lineIndex + availableLines);
+        rawText(chunk, x, lineY, ...args);
+        lineIndex += chunk.length;
+
+        if (lineIndex < lines.length) {
+          const nextPageY =
+            firstPageContentStartY +
+            firstPageContentHeight +
+            (position.page - 1) * followingPageContentHeight;
+          position = setPageForY(nextPageY);
+          if (!position) break;
+          lineY = position.y;
+        }
+      }
+
+      return pdf;
+    };
+
+    pdf.line = (x1, y1, x2, y2) => {
+      const position = setPageForY(y1);
+      if (position) rawLine(x1, position.y, x2, position.y + (y2 - y1));
+      return pdf;
+    };
+
+    pdf.roundedRect = (x, currentY, width, height, rx, ry, style) => {
+      const position = setPageForY(currentY);
+      if (position) {
+        rawRoundedRect(x, position.y, width, height, rx, ry, style);
+      }
+      return pdf;
+    };
 
     // =========================================================
     // SUMMARY
@@ -244,6 +352,12 @@ const DownloadPDF = ({ response = {} }) => {
         if (skillX + skillWidth > pageWidth - margin) {
           skillX = margin;
           skillY += skillHeight + rowGap;
+        }
+
+        const skillTop = setPageForY(skillY - 5);
+        if (skillTop && skillTop.y + skillHeight > contentBottomY) {
+          skillX = margin;
+          skillY = logicalPageStart(skillTop.page + 1) + 5;
         }
 
         // Background
@@ -366,20 +480,28 @@ const DownloadPDF = ({ response = {} }) => {
 
         // Live Demo
         if (project.link) {
-          navyText(8);
+          navyText(8, "bold");
 
-          pdf.text(`Live Demo: ${String(project.link)}`, margin, y);
+          const liveDemoLines = pdf.splitTextToSize(
+            `Live Demo: ${String(project.link)}`,
+            contentWidth,
+          );
+          pdf.text(liveDemoLines, margin, y);
 
-          y += 3;
+          y += liveDemoLines.length * 3.25;
         }
 
         // GitHub
         if (project.Github) {
-          navyText(8);
+          navyText(8, "bold");
 
-          pdf.text(`GitHub: ${String(project.Github)}`, margin, y);
+          const githubLines = pdf.splitTextToSize(
+            `GitHub: ${String(project.Github)}`,
+            contentWidth,
+          );
+          pdf.text(githubLines, margin, y);
 
-          y += 3;
+          y += githubLines.length * 3.25;
         }
 
         // More space between projects
@@ -538,6 +660,12 @@ const DownloadPDF = ({ response = {} }) => {
     // =========================================================
 
     pdf.save("Classical-Resume.pdf");
+
+    if (contentTruncated) {
+      window.alert(
+        "This resume exceeds the 3-page limit. Some content was omitted; shorten your resume and download it again.",
+      );
+    }
   };
 
   return (

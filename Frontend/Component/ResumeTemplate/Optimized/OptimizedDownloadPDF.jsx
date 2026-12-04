@@ -19,9 +19,17 @@ const OptimizedDownloadPDF = ({ response = {} }) => {
 
     const pageWidth = 210;
     const pageHeight = 297;
+    const maxPages = 3;
+    const pixelsToMillimeters = 25.4 / 96;
+    const pointsToMillimeters = 25.4 / 72;
+    const verticalPageMargin = 20 * pixelsToMillimeters;
+    const margin = 10 * pixelsToMillimeters;
 
-    const margin = 16;
     const contentWidth = pageWidth - margin * 2;
+    const contentBottomY = pageHeight - verticalPageMargin;
+    const headerHeight = 32;
+    const headerTop = verticalPageMargin;
+    const headerBottom = headerTop + headerHeight;
 
     // =========================================================
     // COLORS
@@ -39,7 +47,7 @@ const OptimizedDownloadPDF = ({ response = {} }) => {
     // INITIAL Y POSITION
     // =========================================================
 
-    let y = 7;
+    let y = headerBottom + 5;
 
     // =========================================================
     // HELPERS
@@ -152,12 +160,16 @@ const OptimizedDownloadPDF = ({ response = {} }) => {
     // HEADER
     // =========================================================
 
-    const headerHeight = 32;
-
     // Teal header background
     pdf.setFillColor(...teal);
 
-    pdf.rect(0, 0, pageWidth, headerHeight, "F");
+    pdf.rect(
+      margin,
+      headerTop,
+      pageWidth - margin * 2,
+      headerHeight,
+      "F",
+    );
 
     // ---------------------------------------------------------
     // NAME
@@ -167,7 +179,7 @@ const OptimizedDownloadPDF = ({ response = {} }) => {
     pdf.setFontSize(30);
     pdf.setTextColor(...white);
 
-    pdf.text(response.name || "Abdullah", pageWidth / 2, 12.8, {
+    pdf.text(response.name || "Abdullah", pageWidth / 2, headerTop + 12.8, {
       align: "center",
     });
 
@@ -184,7 +196,7 @@ const OptimizedDownloadPDF = ({ response = {} }) => {
     pdf.text(
       String(response.Role || "Professional Title").toUpperCase(),
       pageWidth / 2,
-      20.5,
+      headerTop + 20.5,
       {
         align: "center",
       },
@@ -208,14 +220,29 @@ const OptimizedDownloadPDF = ({ response = {} }) => {
     pdf.setFontSize(8.5);
     pdf.setTextColor(...white);
 
-    let contactX = 6;
+    let contactX = margin;
+    let contactY = headerTop + 27;
 
     contactItems.forEach((item, index) => {
       const value = String(item);
+      const valueWidth = pdf.getTextWidth(value);
 
-      pdf.text(value, contactX, 27);
+      if (valueWidth > contentWidth) {
+        const lines = pdf.splitTextToSize(value, contentWidth);
+        pdf.text(lines, margin, contactY);
+        contactY += lines.length * 3.5;
+        contactX = margin;
+        return;
+      }
 
-      contactX += pdf.getTextWidth(value);
+      if (contactX + valueWidth > pageWidth - margin) {
+        contactX = margin;
+        contactY += 3.5;
+      }
+
+      pdf.text(value, contactX, contactY);
+
+      contactX += valueWidth;
 
       if (index < contactItems.length - 1) {
         contactX += 5;
@@ -226,7 +253,121 @@ const OptimizedDownloadPDF = ({ response = {} }) => {
     // CONTENT START
     // =========================================================
 
-    y = headerHeight + 5;
+    y = headerBottom + 5;
+
+    const rawText = pdf.text.bind(pdf);
+    const rawLine = pdf.line.bind(pdf);
+    const rawCircle = pdf.circle.bind(pdf);
+    const rawRect = pdf.rect.bind(pdf);
+    const rawRoundedRect = pdf.roundedRect.bind(pdf);
+    let pageCount = 1;
+    let contentTruncated = false;
+    const firstPageContentStartY = y;
+    const firstPageContentHeight = contentBottomY - firstPageContentStartY;
+    const followingPageContentHeight = contentBottomY - verticalPageMargin;
+
+    const setPageForY = (currentY) => {
+      const afterFirstPage =
+        currentY - firstPageContentStartY - firstPageContentHeight;
+      const page =
+        afterFirstPage < 0
+          ? 1
+          : 2 + Math.floor(afterFirstPage / followingPageContentHeight);
+
+      if (page > maxPages) {
+        contentTruncated = true;
+        return null;
+      }
+
+      while (pageCount < page) {
+        pdf.addPage();
+        pageCount += 1;
+      }
+
+      pdf.setPage(page);
+      return {
+        page,
+        y:
+          page === 1
+            ? currentY
+            : verticalPageMargin +
+              (afterFirstPage % followingPageContentHeight),
+      };
+    };
+
+    const logicalPageStart = (page) =>
+      page === 1
+        ? firstPageContentStartY
+        : firstPageContentStartY +
+          firstPageContentHeight +
+          (page - 2) * followingPageContentHeight;
+
+    pdf.text = (value, x, currentY, ...args) => {
+      const lines = Array.isArray(value) ? value : [value];
+      const lineHeight = pdf.getLineHeight() * pointsToMillimeters;
+      let position = setPageForY(currentY);
+      if (!position) return pdf;
+
+      let lineIndex = 0;
+      let lineY = position.y;
+      while (lineIndex < lines.length) {
+        const availableLines =
+          Math.floor((contentBottomY - lineY) / lineHeight) + 1;
+
+        if (availableLines <= 0) {
+          const nextPageY =
+            firstPageContentStartY +
+            firstPageContentHeight +
+            (position.page - 1) * followingPageContentHeight;
+          position = setPageForY(nextPageY);
+          if (!position) break;
+          lineY = position.y;
+          continue;
+        }
+
+        const chunk = lines.slice(lineIndex, lineIndex + availableLines);
+        rawText(chunk, x, lineY, ...args);
+        lineIndex += chunk.length;
+
+        if (lineIndex < lines.length) {
+          const nextPageY =
+            firstPageContentStartY +
+            firstPageContentHeight +
+            (position.page - 1) * followingPageContentHeight;
+          position = setPageForY(nextPageY);
+          if (!position) break;
+          lineY = position.y;
+        }
+      }
+
+      return pdf;
+    };
+
+    pdf.line = (x1, y1, x2, y2) => {
+      const position = setPageForY(y1);
+      if (position) rawLine(x1, position.y, x2, position.y + (y2 - y1));
+      return pdf;
+    };
+
+    pdf.circle = (x, currentY, radius, style) => {
+      const position = setPageForY(currentY);
+      if (position) rawCircle(x, position.y, radius, style);
+      return pdf;
+    };
+
+    pdf.rect = (x, currentY, width, height, style) => {
+      const position = setPageForY(currentY);
+      if (position) rawRect(x, position.y, width, height, style);
+      return pdf;
+    };
+
+    pdf.roundedRect = (x, currentY, width, height, rx, ry, style) => {
+      const position = setPageForY(currentY);
+      if (position) {
+        rawRoundedRect(x, position.y, width, height, rx, ry, style);
+      }
+      return pdf;
+    };
 
     // =========================================================
     // SUMMARY
@@ -272,6 +413,12 @@ const OptimizedDownloadPDF = ({ response = {} }) => {
           skillY += skillHeight + rowGap;
         }
 
+        const skillTop = setPageForY(skillY - 5);
+        if (skillTop && skillTop.y + skillHeight > contentBottomY) {
+          skillX = margin;
+          skillY = logicalPageStart(skillTop.page + 1) + 5;
+        }
+
         // Skill background
         pdf.setFillColor(...lightTeal);
 
@@ -306,15 +453,15 @@ const OptimizedDownloadPDF = ({ response = {} }) => {
         // JOB TITLE
         // ---------------------------------------------------
 
-        boldText(9.5);
-
-        pdf.text(experience.Role || "Job Position", margin, y);
+        const roleText = experience.Role || "Job Position";
+        let roleWidth = contentWidth;
+        let dateText = "";
 
         // ---------------------------------------------------
         // DATE
         // ---------------------------------------------------
 
-        const dateText = [
+        dateText = [
           experience.StartDate,
           experience.StartDate ? "-" : "",
           experience.EndDate || "Present",
@@ -323,10 +470,15 @@ const OptimizedDownloadPDF = ({ response = {} }) => {
           .join(" ");
 
         if (dateText) {
+          normalText(8);
+          roleWidth = Math.max(1, contentWidth - pdf.getTextWidth(dateText) - 3);
           rightText(dateText, pageWidth - margin, y, 8);
         }
 
-        y += 3.5;
+        boldText(9.5);
+        const roleLines = pdf.splitTextToSize(roleText, roleWidth);
+        pdf.text(roleLines, margin, y);
+        y += Math.max(3.5, roleLines.length * 3.5);
 
         // ---------------------------------------------------
         // COMPANY
@@ -334,9 +486,13 @@ const OptimizedDownloadPDF = ({ response = {} }) => {
 
         tealText(8.5, "bold");
 
-        pdf.text(experience.CompanyName, margin, y);
+        const companyLines = pdf.splitTextToSize(
+          experience.CompanyName,
+          contentWidth,
+        );
+        pdf.text(companyLines, margin, y);
 
-        y += 4;
+        y += companyLines.length * 3.5;
 
         // ---------------------------------------------------
         // DESCRIPTION
@@ -369,10 +525,14 @@ const OptimizedDownloadPDF = ({ response = {} }) => {
 
         boldText(9.5);
 
-        pdf.text(project.title, margin, y);
+        const projectTitleLines = pdf.splitTextToSize(
+          project.title,
+          contentWidth,
+        );
+        pdf.text(projectTitleLines, margin, y);
 
         //space between the title and descirption
-        y += 4;
+        y += projectTitleLines.length * 3.5;
 
         // ---------------------------------------------------
         // DESCRIPTION
@@ -396,7 +556,7 @@ const OptimizedDownloadPDF = ({ response = {} }) => {
         // ---------------------------------------------------
 
         if (project.link) {
-          tealText(8);
+          tealText(8, "bold");
 
           const liveDemoText = `Live Demo: ${String(project.link)}`;
 
@@ -412,7 +572,7 @@ const OptimizedDownloadPDF = ({ response = {} }) => {
         // ---------------------------------------------------
 
         if (project.Github) {
-          tealText(8);
+          tealText(8, "bold");
 
           const githubText = `GitHub: ${String(project.Github)}`;
 
@@ -588,6 +748,12 @@ const OptimizedDownloadPDF = ({ response = {} }) => {
     // =========================================================
 
     pdf.save("Optimized-Resume.pdf");
+
+    if (contentTruncated) {
+      window.alert(
+        "This resume exceeds the 3-page limit. Some content was omitted; shorten your resume and download it again.",
+      );
+    }
   };
 
   // =========================================================

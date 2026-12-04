@@ -20,6 +20,11 @@ const ModernDownloadPDF = ({ response = {} }) => {
 
     const pageWidth = 210;
     const pageHeight = 297;
+    const maxPages = 3;
+    const pixelsToMillimeters = 25.4 / 96;
+    const pointsToMillimeters = 25.4 / 72;
+    const verticalPageMargin = 20 * pixelsToMillimeters;
+    const horizontalPageMargin = 10 * pixelsToMillimeters;
 
     // =========================================================
     // MODERN CV GEOMETRY
@@ -27,9 +32,11 @@ const ModernDownloadPDF = ({ response = {} }) => {
 
     // Header remains full width
     const headerHeight = 32;
+    const headerTop = verticalPageMargin;
+    const headerBottom = headerTop + headerHeight;
+    const contentBottomY = pageHeight - verticalPageMargin;
 
-    // Sidebar starts from the absolute left edge
-    const sidebarX = 0;
+    const sidebarX = horizontalPageMargin;
 
     // Sidebar width
     const sidebarWidth = 64;
@@ -41,9 +48,6 @@ const ModernDownloadPDF = ({ response = {} }) => {
     const sidebarPaddingX = 6.5;
     const sidebarPaddingY = 8;
 
-    // Main content right margin
-    const mainRightMargin = 16;
-
     // Main content top padding
     const mainPaddingY = 8;
 
@@ -54,7 +58,9 @@ const ModernDownloadPDF = ({ response = {} }) => {
     const sidebarContentWidth = sidebarWidth - sidebarPaddingX * 2;
 
     // Main content width
-    const mainWidth = pageWidth - mainX - mainRightMargin;
+    const mainRightX = pageWidth - horizontalPageMargin;
+    const mainWidth = mainRightX - mainX;
+    const contentStartY = headerBottom + mainPaddingY;
 
     // =========================================================
     // COLORS
@@ -110,6 +116,168 @@ const ModernDownloadPDF = ({ response = {} }) => {
     const fillColor = (color) => {
       pdf.setFillColor(...color);
     };
+
+    const rawText = pdf.text.bind(pdf);
+    const rawLine = pdf.line.bind(pdf);
+    const rawCircle = pdf.circle.bind(pdf);
+    const rawRect = pdf.rect.bind(pdf);
+    let pageCount = 1;
+    let contentTruncated = false;
+    const firstPageContentHeight = contentBottomY - contentStartY;
+    const followingPageContentHeight = contentBottomY - verticalPageMargin;
+
+    const drawPageChrome = (page) => {
+      const sidebarTop = page === 1 ? headerBottom : verticalPageMargin;
+
+      fillColor(colors.white);
+      rawRect(0, 0, pageWidth, pageHeight, "F");
+      fillColor(colors.sidebar);
+      rawRect(
+        sidebarX,
+        sidebarTop,
+        sidebarWidth,
+        contentBottomY - sidebarTop,
+        "F",
+      );
+      fillColor(colors.gold);
+      rawRect(
+        sidebarX + sidebarWidth - 0.8,
+        sidebarTop,
+        0.8,
+        contentBottomY - sidebarTop,
+        "F",
+      );
+
+      if (page !== 1) return;
+
+      fillColor(colors.dark);
+      rawRect(
+        horizontalPageMargin,
+        headerTop,
+        pageWidth - horizontalPageMargin * 2,
+        headerHeight,
+        "F",
+      );
+
+      textColor(colors.white);
+      pdf.setCharSpace(0);
+      font(30, "bold");
+      rawText(
+        response.name || "Your Name",
+        pageWidth / 2,
+        headerTop + 12.8,
+        { align: "center" },
+      );
+      textColor(colors.gold);
+      font(14, "bold");
+      rawText(
+        String(response.Role || "Your Role").toUpperCase(),
+        pageWidth / 2,
+        headerTop + 20.5,
+        { align: "center" },
+      );
+    };
+
+    const setPageForY = (currentY) => {
+      const afterFirstPage =
+        currentY - contentStartY - firstPageContentHeight;
+      const page =
+        afterFirstPage < 0
+          ? 1
+          : 2 + Math.floor(afterFirstPage / followingPageContentHeight);
+
+      if (page > maxPages) {
+        contentTruncated = true;
+        return null;
+      }
+
+      while (pageCount < page) {
+        pdf.addPage();
+        pageCount += 1;
+        const currentFont = pdf.getFont();
+        const currentFontSize = pdf.getFontSize();
+        const currentTextColor = pdf.getTextColor();
+        const currentFillColor = pdf.getFillColor();
+        const currentCharSpace = pdf.getCharSpace();
+        drawPageChrome(pageCount);
+        pdf.setFont(currentFont.fontName, currentFont.fontStyle);
+        pdf.setFontSize(currentFontSize);
+        pdf.setTextColor(currentTextColor);
+        pdf.setFillColor(currentFillColor);
+        pdf.setCharSpace(currentCharSpace);
+      }
+
+      pdf.setPage(page);
+      return {
+        page,
+        y:
+          page === 1
+            ? currentY
+            : verticalPageMargin +
+              (afterFirstPage % followingPageContentHeight),
+      };
+    };
+
+    pdf.text = (value, x, currentY, ...args) => {
+      const lines = Array.isArray(value) ? value : [value];
+      const lineHeight = pdf.getLineHeight() * pointsToMillimeters;
+      let position = setPageForY(currentY);
+      if (!position) return pdf;
+
+      let lineIndex = 0;
+      let lineY = position.y;
+      while (lineIndex < lines.length) {
+        const availableLines =
+          Math.floor((contentBottomY - lineY) / lineHeight) + 1;
+
+        if (availableLines <= 0) {
+          const nextPageY =
+            contentStartY +
+            firstPageContentHeight +
+            (position.page - 1) * followingPageContentHeight;
+          position = setPageForY(nextPageY);
+          if (!position) break;
+          lineY = position.y;
+          continue;
+        }
+
+        const chunk = lines.slice(lineIndex, lineIndex + availableLines);
+        rawText(chunk, x, lineY, ...args);
+        lineIndex += chunk.length;
+
+        if (lineIndex < lines.length) {
+          const nextPageY =
+            contentStartY +
+            firstPageContentHeight +
+            (position.page - 1) * followingPageContentHeight;
+          position = setPageForY(nextPageY);
+          if (!position) break;
+          lineY = position.y;
+        }
+      }
+
+      return pdf;
+    };
+
+    pdf.line = (x1, y1, x2, y2) => {
+      const position = setPageForY(y1);
+      if (position) rawLine(x1, position.y, x2, position.y + (y2 - y1));
+      return pdf;
+    };
+
+    pdf.circle = (x, y, radius, style) => {
+      const position = setPageForY(y);
+      if (position) rawCircle(x, position.y, radius, style);
+      return pdf;
+    };
+
+    pdf.rect = (x, y, width, height, style) => {
+      const position = setPageForY(y);
+      if (position) rawRect(x, position.y, width, height, style);
+      return pdf;
+    };
+
+    drawPageChrome(1);
 
     // =========================================================
     // MODERN SECTION TITLE
@@ -234,93 +402,11 @@ const ModernDownloadPDF = ({ response = {} }) => {
     };
 
     // =========================================================
-    // BACKGROUND
-    // =========================================================
-
-    // ---------------------------------------------------------
-    // FULL WIDTH DARK HEADER
-    // ---------------------------------------------------------
-
-    fillColor(colors.dark);
-
-    pdf.rect(0, 0, pageWidth, headerHeight, "F");
-
-    // ---------------------------------------------------------
-    // FULL LEFT SIDEBAR
-    // ---------------------------------------------------------
-
-    fillColor(colors.sidebar);
-
-    pdf.rect(
-      sidebarX,
-      headerHeight,
-      sidebarWidth,
-      pageHeight - headerHeight,
-      "F",
-    );
-
-    // ---------------------------------------------------------
-    // GOLD SIDEBAR BORDER
-    // IMPORTANT:
-    // No margin here.
-    // Sidebar starts at 0, therefore the border must also
-    // use sidebarWidth directly.
-    // ---------------------------------------------------------
-
-    fillColor(colors.gold);
-
-    pdf.rect(
-      sidebarWidth - 0.8,
-      headerHeight,
-      0.8,
-      pageHeight - headerHeight,
-      "F",
-    );
-
-    // =========================================================
-    // HEADER
-    // =========================================================
-
-    textColor(colors.white);
-
-    font(30, "bold");
-
-    pdf.text(response.name || "Your Name", pageWidth / 2, 12.8, {
-      align: "center",
-    });
-
-    // =========================================================
-    // ROLE
-    // =========================================================
-
-    textColor(colors.gold);
-
-    font(14, "bold");
-
-    // IMPORTANT:
-    // No excessive character spacing.
-    pdf.setCharSpace(0);
-
-    pdf.text(
-      String(response.Role || "Your Role").toUpperCase(),
-      pageWidth / 2,
-      20.5,
-      {
-        align: "center",
-      },
-    );
-
-    pdf.setCharSpace(0);
-
-    // =========================================================
     // SIDEBAR
     // =========================================================
 
-    let sidebarY = headerHeight + sidebarPaddingY;
+    let sidebarY = headerBottom + sidebarPaddingY;
 
-    // IMPORTANT:
-    // Sidebar starts at X=0.
-    // Therefore content uses ONLY sidebarPaddingX.
     const sidebarContentX = sidebarX + sidebarPaddingX;
 
     // =========================================================
@@ -492,7 +578,7 @@ const ModernDownloadPDF = ({ response = {} }) => {
     // MAIN CONTENT
     // =========================================================
 
-    let mainY = headerHeight + mainPaddingY;
+    let mainY = contentStartY;
 
     // =========================================================
     // SUMMARY
@@ -519,19 +605,12 @@ const ModernDownloadPDF = ({ response = {} }) => {
         // ---------------------------------------------------
 
         textColor(colors.text);
-
-        font(9.75, "bold");
-
-        pdf.text(experience.Role || "Job Position", mainX, mainY);
-
-        mainY;
-
-        // ---------------------------------------------------
-        // DATE
-        // ---------------------------------------------------
+        const roleText = experience.Role || "Job Position";
+        let roleWidth = mainWidth;
+        let dateText = "";
 
         if (experience.StartDate || experience.EndDate) {
-          const dateText = [
+          dateText = [
             experience.StartDate || "",
             experience.StartDate ? "-" : "",
             experience.EndDate || "Present",
@@ -539,16 +618,29 @@ const ModernDownloadPDF = ({ response = {} }) => {
             .filter(Boolean)
             .join(" ");
 
+          font(7.5, "normal");
+          roleWidth = Math.max(1, mainWidth - pdf.getTextWidth(dateText) - 3);
+        }
+
+        font(9.75, "bold");
+        const roleLines = pdf.splitTextToSize(roleText, roleWidth);
+        pdf.text(roleLines, mainX, mainY);
+
+        // ---------------------------------------------------
+        // DATE
+        // ---------------------------------------------------
+
+        if (dateText) {
           textColor(colors.muted);
 
           font(7.5, "normal");
 
-          pdf.text(dateText, pageWidth - mainRightMargin, mainY, {
+          pdf.text(dateText, mainRightX, mainY, {
             align: "right",
           });
         }
 
-        mainY += 3.5;
+        mainY += Math.max(3.5, roleLines.length * 3.5);
 
         // ---------------------------------------------------
         // COMPANY
@@ -558,9 +650,13 @@ const ModernDownloadPDF = ({ response = {} }) => {
 
         font(8.25, "bold");
 
-        pdf.text(experience.CompanyName, mainX, mainY);
+        const companyLines = pdf.splitTextToSize(
+          experience.CompanyName,
+          mainWidth,
+        );
+        pdf.text(companyLines, mainX, mainY);
 
-        mainY += 4;
+        mainY += companyLines.length * 3.5;
 
         // ---------------------------------------------------
         // DESCRIPTION
@@ -598,9 +694,10 @@ const ModernDownloadPDF = ({ response = {} }) => {
         textColor(colors.text);
         font(9, "bold");
 
-        pdf.text(project.title, mainX, mainY);
+        const projectTitleLines = pdf.splitTextToSize(project.title, mainWidth);
+        pdf.text(projectTitleLines, mainX, mainY);
 
-        mainY += 4;
+        mainY += projectTitleLines.length * 3.5;
 
         // ---------------------------------------------------
         // DESCRIPTION
@@ -630,7 +727,7 @@ const ModernDownloadPDF = ({ response = {} }) => {
 
         if (project.link) {
           textColor(colors.muted);
-          font(7, "normal");
+          font(7, "bold");
 
           const liveDemoText = `Live Demo: ${project.link}`;
 
@@ -647,7 +744,7 @@ const ModernDownloadPDF = ({ response = {} }) => {
 
         if (project.Github) {
           textColor(colors.muted);
-          font(7, "normal");
+          font(7, "bold");
 
           const githubText = `GitHub: ${project.Github}`;
 
@@ -674,6 +771,12 @@ const ModernDownloadPDF = ({ response = {} }) => {
     // DOWNLOAD
     // =========================================================
     pdf.save("Modern-Resume.pdf");
+
+    if (contentTruncated) {
+      window.alert(
+        "This resume exceeds the 3-page limit. Some content was omitted; shorten your resume and download it again.",
+      );
+    }
   };
 
   // =========================================================
