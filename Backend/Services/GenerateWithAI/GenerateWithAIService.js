@@ -1,0 +1,64 @@
+const { ChatPromptTemplate } = require("@langchain/core/prompts");
+const llm = require("../../Config/GroqConfigure");
+const prompts = require("../../Prompts/GenerateWithAI");
+
+const MAX_CHARACTERS = {
+  summary: 1999,
+  project_description: 999,
+  experience_description: 999,
+};
+
+const getResponseText = (content) => {
+  if (typeof content === "string") return content;
+
+  if (Array.isArray(content)) {
+    return content
+      .map((part) => {
+        if (typeof part === "string") return part;
+        if (typeof part?.text === "string") return part.text;
+        return "";
+      })
+      .join("");
+  }
+
+  return "";
+};
+
+const GenerateWithAIService = async ({
+  resumeName,
+  type,
+  content,
+  fieldPath,
+}) => {
+  const prompt = prompts[type];
+  const maxCharacters = MAX_CHARACTERS[type];
+
+  if (!prompt || !maxCharacters) {
+    throw new Error("Unsupported content type");
+  }
+
+  if (!llm) {
+    throw new Error("Groq model is not configured");
+  }
+
+  // Keep the service interface ready for caller context without persisting or
+  // applying generated text to a resume record.
+  void resumeName;
+  void fieldPath;
+
+  const promptTemplate = ChatPromptTemplate.fromMessages([
+    ["system", prompt],
+    ["human", "Rewrite this existing content:\n\n{content}"],
+  ]);
+  const chain = promptTemplate.pipe(llm);
+  const response = await chain.invoke({ content });
+  const generatedContent = getResponseText(response?.content).trim();
+
+  if (!generatedContent) {
+    throw new Error("The AI returned empty content");
+  }
+
+  return generatedContent.slice(0, maxCharacters).trimEnd();
+};
+
+module.exports = GenerateWithAIService;
