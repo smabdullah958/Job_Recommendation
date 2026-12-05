@@ -11,11 +11,12 @@ import { useParams } from "next/navigation";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ResumeSchema } from "@/Libraries/ZodSchema";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { ResetResume } from "@/Libraries/Slices/Resume/ResumeSlice";
 
 import ResumeThunck from "@/Libraries/Thuncks/Resume/ResumeThunck";
+import GenerateWithAI from "@/Component/Buttons/GenerateWithAI";
 import { useDispatch, useSelector } from "react-redux";
 //use watch is alway use for a complex form for a watchin or preview
 import { useWatch } from "react-hook-form";
@@ -33,7 +34,7 @@ const ResumeForm = ({ onDataChange }) => {
     control,
     watch,
     handleSubmit,
-    getValues,
+    setValue,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(ResumeSchema),
@@ -131,19 +132,6 @@ const ResumeForm = ({ onDataChange }) => {
     }
   };
 
-  //fucniton to generate descirption of a experience
-  const GenerateDescription = (index) => {
-    const Role = getValues(`Experience.${index}.Role`);
-    const CompanyName = getValues(`Experience.${index}.CompanyName`);
-    const StartDate = getValues(`Experience.${index}.StartDate`);
-    const EndDate = getValues(`Experience.${index}.EndDate`);
-
-    alert(
-      Role + ", " + CompanyName + ", " + StartDate + ", " + EndDate ||
-        "Please enter a role first.",
-    );
-  };
-
   //useFieldArray for dynamic projects
   const {
     fields: projectFields,
@@ -153,6 +141,31 @@ const ResumeForm = ({ onDataChange }) => {
     control,
     name: "Projects",
   });
+
+  const aiFieldArraysRef = useRef({ Projects: [], Experience: [] });
+  aiFieldArraysRef.current = {
+    Projects: projectFields,
+    Experience: experienceFields,
+  };
+
+  const applyGeneratedArrayField = (
+    collection,
+    fieldId,
+    fieldName,
+    generatedContent,
+  ) => {
+    const currentIndex = aiFieldArraysRef.current[collection].findIndex(
+      (field) => field.id === fieldId,
+    );
+
+    if (currentIndex === -1) return;
+
+    const propertyName = fieldName.split(".").at(-1);
+    setValue(`${collection}.${currentIndex}.${propertyName}`, generatedContent, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+  };
 
   // function to add project (max 3)
   const handleAddProject = () => {
@@ -349,12 +362,25 @@ const ResumeForm = ({ onDataChange }) => {
             <textarea
               onKeyDown={handleEnter}
               {...register("Summary")}
+              maxLength={2000}
               placeholder="Write a Summary about yourself..."
               rows={5}
               className="w-full border-black border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-300 resize-none shadow-sm text-gray-500"
             />
+            <GenerateWithAI
+              slug={Slug}
+              type="summary"
+              content={summaryCharacter || ""}
+              fieldName="Summary"
+              onGenerated={(generatedContent) =>
+                setValue("Summary", generatedContent, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
+            />
             <p className="text-gray-400 text-xs mt-1">
-              {summaryCharacter?.length || 0}/500 characters
+              {summaryCharacter?.length || 0}/2000 characters
             </p>
           </section>
         </div>
@@ -488,8 +514,23 @@ const ResumeForm = ({ onDataChange }) => {
                 <textarea
                   rows={6}
                   {...register(`Projects.${index}.description`)}
+                  maxLength={1000}
                   placeholder="Project Description"
                   className="border-black w-full border rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-blue-300 resize-none text-gray-500"
+                />
+                <GenerateWithAI
+                  slug={Slug}
+                  type="project_description"
+                  content={formValues?.Projects?.[index]?.description || ""}
+                  fieldName={`Projects.${index}.description`}
+                  onGenerated={(generatedContent) =>
+                    applyGeneratedArrayField(
+                      "Projects",
+                      field.id,
+                      `Projects.${index}.description`,
+                      generatedContent,
+                    )
+                  }
                 />
               </section>
             </section>
@@ -605,20 +646,24 @@ const ResumeForm = ({ onDataChange }) => {
                 <textarea
                   rows={8}
                   {...register(`Experience.${index}.Description`)}
+                  maxLength={1000}
                   placeholder="Experience Description"
                   className="border-black w-full border rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-blue-300 resize-none text-gray-500"
                 />
-               
-              {/*<button
-                  type="button"
-                  onClick={() => {
-                    GenerateDescription(index);
-                  }}
-                  className="mt-3 bg-indigo-500 text-white px-4 py-2 rounded-lg hover:bg-indigo-600 duration-300 w-fit"
-                >
-                  Generate with AI
-                </button>
-                */}
+                <GenerateWithAI
+                  slug={Slug}
+                  type="experience_description"
+                  content={formValues?.Experience?.[index]?.Description || ""}
+                  fieldName={`Experience.${index}.Description`}
+                  onGenerated={(generatedContent) =>
+                    applyGeneratedArrayField(
+                      "Experience",
+                      field.id,
+                      `Experience.${index}.Description`,
+                      generatedContent,
+                    )
+                  }
+                />
               </section>
             </section>
           ))}

@@ -9,6 +9,7 @@ import LogInWithGoogleSlice from "@/Libraries/Slices/Auth/LogInWithGoogle";
 
 // for generating resume
 import ResumeSlice from "@/Libraries/Slices/Resume/ResumeSlice";
+import ImproveWithAISlice from "@/Libraries/Slices/Resume/ImproveWithAI";
 
 //for interivew
 import InterviewSlice from "@/Libraries/Slices/Interview/InterviewSlice";
@@ -41,6 +42,7 @@ export let store = configureStore({
     GoogleSlice, //creat acount through a google brtohe r
     LogInWithGoogleSlice, //login witha google
     ResumeSlice,
+    ImproveWithAISlice,
     InterviewSlice,
     AnalyzeSlice,
     GlobalSlice,
