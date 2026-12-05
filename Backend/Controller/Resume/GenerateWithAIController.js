@@ -1,5 +1,7 @@
 const GenerateWithAIService = require("../../Services/GenerateWithAI/GenerateWithAIService");
 
+let SendGA4WithStatus = require("../../Utilis/SendGA4WithStatus");
+
 // validet the type
 const supportedTypes = [
   "summary",
@@ -60,6 +62,13 @@ const GenerateWithAIController = async (req, res) => {
       fieldPath,
     });
 
+    await SendGA4WithStatus(
+      process.env.Client_ID,
+      "mock_interview",
+      "success",
+      1,
+    );
+
     return res.status(200).json({
       success: true,
       message: "Content generated successfully",
@@ -74,6 +83,13 @@ const GenerateWithAIController = async (req, res) => {
     });
   } catch (error) {
     console.error("Generate with AI error:", error);
+
+    await SendGA4WithStatus(
+      process.env.Client_ID,
+      "mock_interview",
+      "failed",
+      0,
+    );
 
     return res.status(500).json({
       success: false,

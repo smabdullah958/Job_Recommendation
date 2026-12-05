@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useDispatch, useSelector } from "react-redux";
@@ -11,7 +10,9 @@ const GenerateWithAI = ({ slug, type, content, fieldName, onGenerated }) => {
   const { loading, activeFieldName } = useSelector(
     (state) => state.ImproveWithAISlice,
   );
-  const remainingCalls = useSelector((state) => state.GlobalSlice.remainingCalls);
+  const remainingCalls = useSelector(
+    (state) => state.GlobalSlice.remainingCalls,
+  );
   const isLoading = loading && activeFieldName === fieldName;
   const isDisabled = loading || remainingCalls === 0 || !content?.trim();
 
@@ -53,9 +54,7 @@ const GenerateWithAI = ({ slug, type, content, fieldName, onGenerated }) => {
       onClick={handleGenerate}
       disabled={isDisabled}
       className={`mt-3 bg-indigo-500 text-white px-4 py-2 rounded-lg duration-300 w-fit ${
-        isDisabled
-          ? "opacity-50 cursor-not-allowed"
-          : "hover:bg-indigo-600"
+        isDisabled ? "opacity-50 cursor-not-allowed" : "hover:bg-indigo-600"
       }`}
     >
       {isLoading ? <ButtonLoader /> : "Improve with AI"}

@@ -11,6 +11,10 @@ const GENERAL_ERROR_MESSAGE = "Please try again later.";
 const DAILY_LIMIT_MESSAGE =
   "You've reached the daily AI usage limit. Please try again after 24 hours.";
 
+import { getFirebaseAnalytics } from "@/Libraries/Firebase/FirebaseConfig";
+import { logEvent } from "firebase/analytics";
+const analytics = await getFirebaseAnalytics();
+
 const improveWithAI = createAsyncThunk(
   "resume/improveWithAI",
   async ({ slug, type, content, fieldName }, { dispatch, rejectWithValue }) => {
@@ -37,6 +41,18 @@ const improveWithAI = createAsyncThunk(
         return rejectWithValue({ message: EMPTY_RESPONSE_MESSAGE });
       }
 
+      //count the number of api calls and log it in firebase analytics
+      if (result.status === 200) {
+        if (analytics) {
+          logEvent(analytics, "resume_generated");
+          logEvent(analytics, "api_call", {
+            feature: "resume_builder",
+            credit_used: 1,
+            status: "success",
+          });
+        }
+      }
+
       return { ...response, generatedContent: generatedContent.trim() };
     } catch (error) {
       const responseData = error?.response?.data;
@@ -50,6 +66,15 @@ const improveWithAI = createAsyncThunk(
 
       if (!error?.response) {
         return rejectWithValue({ message: NETWORK_ERROR_MESSAGE });
+      }
+
+      // get remainingCalls from a backend to display the remaining calls
+      dispatch(setRemainingCalls(error?.response?.data?.remainingCalls));
+      if (analytics) {
+        logEvent(analytics, "api_call", {
+          feature: "resume_builder",
+          status: "failed",
+        });
       }
 
       return rejectWithValue({ message: GENERAL_ERROR_MESSAGE });

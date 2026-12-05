@@ -161,10 +161,14 @@ const ResumeForm = ({ onDataChange }) => {
     if (currentIndex === -1) return;
 
     const propertyName = fieldName.split(".").at(-1);
-    setValue(`${collection}.${currentIndex}.${propertyName}`, generatedContent, {
-      shouldDirty: true,
-      shouldValidate: true,
-    });
+    setValue(
+      `${collection}.${currentIndex}.${propertyName}`,
+      generatedContent,
+      {
+        shouldDirty: true,
+        shouldValidate: true,
+      },
+    );
   };
 
   // function to add project (max 3)
