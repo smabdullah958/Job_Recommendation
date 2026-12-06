@@ -1,6 +1,7 @@
 "use client";
 
 import { useSelector } from "react-redux";
+import RecommendJobs from "@/Component/Buttons/RecommendJobs";
 import {
   FaRobot,
   FaCheckCircle,
@@ -357,6 +358,20 @@ const AnalyzerResult = () => {
                 {summary || "No resume summary was provided."}
               </p>
             </div>
+
+            {readinessScore !== null && readinessScore >= 70 && (
+              <RecommendJobs
+                role={professionalTitle}
+                experience={experienceLevelEvidence}
+                skills={[
+                  ...technicalSkills,
+                  ...softSkills,
+                  ...tools,
+                ].map((skill) =>
+                  getItemText(skill, ["name", "skill", "title"]),
+                ).filter(Boolean)}
+              />
+            )}
           </Card>
 
           {/* SKILLS TO DEVELOP */}
