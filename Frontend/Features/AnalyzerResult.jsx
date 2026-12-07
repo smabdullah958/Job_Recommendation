@@ -363,13 +363,14 @@ const AnalyzerResult = () => {
               <RecommendJobs
                 role={professionalTitle}
                 experience={experienceLevelEvidence}
-                skills={[
-                  ...technicalSkills,
-                  ...softSkills,
-                  ...tools,
-                ].map((skill) =>
-                  getItemText(skill, ["name", "skill", "title"]),
-                ).filter(Boolean)}
+                Education={education
+                  .map((item) => getItemText(item, ["qualification", "name"]))
+                  .filter(Boolean)}
+                skills={[...technicalSkills, ...softSkills, ...tools]
+                  .map((skill) =>
+                    getItemText(skill, ["name", "skill", "title"]),
+                  )
+                  .filter(Boolean)}
               />
             )}
           </Card>

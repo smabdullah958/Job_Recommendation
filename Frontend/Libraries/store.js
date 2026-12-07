@@ -17,6 +17,9 @@ import InterviewSlice from "@/Libraries/Slices/Interview/InterviewSlice";
 // for Analyze resume
 import AnalyzeSlice from "@/Libraries/Slices/Analyzer/AnalyzerSlice";
 
+// job recommendation
+import recommendationSlice from "@/Libraries/Slices/JobRecommendation/recommendation";
+
 //get in app notificaiton
 import GetNotification from "@/Libraries/Slices/Notification/GetNotification";
 import UnreadNotification from "@/Libraries/Slices/Notification/UnreadNotification";
@@ -42,6 +45,7 @@ export let store = configureStore({
     GoogleSlice, //creat acount through a google brtohe r
     LogInWithGoogleSlice, //login witha google
     ResumeSlice,
+    recommendation: recommendationSlice,
     ImproveWithAISlice,
     InterviewSlice,
     AnalyzeSlice,

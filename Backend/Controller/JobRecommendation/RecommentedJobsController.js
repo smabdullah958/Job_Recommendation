@@ -11,11 +11,12 @@ let RecommentedJobsController = async (req, res) => {
     let Role = req.body.role;
     let Experience = req.body.experience;
     let Skills = req.body.skills;
+    let Education = req.body.education;
 
-    if (!Role || !Experience || !Skills) {
-      return res
-        .status(400)
-        .json({ message: "Role, Experience and Skills are required" });
+    if (!Role || !Experience || !Skills || !Education) {
+      return res.status(400).json({
+        message: "Role, Experience, Skills and Education are required",
+      });
     }
 
     const [indeedJobs, linkedInJobs] = await Promise.all([
