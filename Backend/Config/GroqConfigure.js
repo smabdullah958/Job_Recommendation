@@ -5,7 +5,7 @@ let llm;
 
 try {
   const FirstLLM = new ChatGroq({
-    model: "openai/gpt-oss-120b",
+    model: "openai/gpt-oss-20b",
     apiKey: process.env.Groq_First_API,
     temperature: 0,
     maxTokens: 10000,
