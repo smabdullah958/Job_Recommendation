@@ -1,14 +1,35 @@
 let { ChatGroq } = require("@langchain/groq");
 require("dotenv").config();
+
 let llm;
+
 try {
-  llm = new ChatGroq({
+  const FirstLLM = new ChatGroq({
     model: "openai/gpt-oss-120b",
-    apiKey: process.env.Groq_API,
+    apiKey: process.env.Groq_First_API,
     temperature: 0,
     maxTokens: 10000,
+  });
+
+  const SecondLLM = new ChatGroq({
+    model: "openai/gpt-oss-120b",
+    apiKey: process.env.Groq_Second_API,
+    temperature: 0,
+    maxTokens: 10000,
+  });
+
+  const ThirdLLM = new ChatGroq({
+    model: "openai/gpt-oss-120b",
+    apiKey: process.env.Groq_Third_API,
+    temperature: 0,
+    maxTokens: 10000,
+  });
+
+  llm = FirstLLM.withFallbacks({
+    fallbacks: [SecondLLM, ThirdLLM],
   });
 } catch (err) {
   console.log("internal error", err);
 }
+
 module.exports = llm;

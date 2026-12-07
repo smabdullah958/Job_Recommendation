@@ -67,6 +67,7 @@ let RecommentedJobsController = async (req, res) => {
 
     return res.status(200).json({
       jobs: topJobs,
+      remainingCalls: req.remainingCalls,
     });
   } catch (error) {
     console.log("Error in RecommentedJobsController:", error);

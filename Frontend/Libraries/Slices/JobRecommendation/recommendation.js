@@ -28,7 +28,7 @@ const recommendationSlice = createSlice({
         state.loading = false;
         state.error = false;
         state.errorMessage = null;
-        state.response = action.payload;
+        state.response = action.payload?.jobs;
         state.success = true;
       })
       .addCase(recommendationThunck.rejected, (state, action) => {

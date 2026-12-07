@@ -131,7 +131,6 @@ const AnalyzerResult = () => {
       }
     }
 
-    // Calculate a fallback only when all six categories are valid.
     if (availableWeight === 100) {
       return Math.min(100, Math.max(0, weightedTotal));
     }
@@ -259,14 +258,66 @@ const AnalyzerResult = () => {
 
   return (
     <div className="mx-auto mt-16 max-w-7xl animate-in fade-in slide-in-from-bottom-10 px-4 pb-20 duration-700">
-      {/* HEADER */}
-      <div className="mb-8 flex w-fit items-center gap-3 rounded-full border border-indigo-100 bg-indigo-50 px-6 py-3">
-        <FaRobot className="text-indigo-600" />
+      {/* REPORT OVERVIEW */}
+      <section className="relative mb-8 overflow-hidden rounded-[2rem] bg-gradient-to-br from-slate-950 via-indigo-950 to-indigo-800 p-7 text-white shadow-2xl shadow-indigo-950/15 md:p-10">
+        <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-indigo-400/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-sky-400/10 blur-3xl" />
 
-        <span className="text-xs font-black uppercase tracking-wider text-indigo-900">
-          AI Analysis Complete
-        </span>
-      </div>
+        <div className="relative flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
+          <div className="max-w-3xl">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-[10px] font-black uppercase tracking-[0.18em] text-indigo-100">
+              <FaRobot aria-hidden="true" /> Resume analysis report
+            </div>
+
+            <h1 className="mt-5 text-3xl font-black tracking-tight sm:text-4xl">
+              Your career profile, at a glance
+            </h1>
+
+            <p className="mt-3 max-w-2xl text-sm leading-7 text-indigo-100 sm:text-base">
+              {professionalTitle
+                ? "Analysis prepared for " + professionalTitle + "."
+                : "A structured review of your resume, strengths, and opportunities."}
+              {experienceLevelEvidence ? " " + experienceLevelEvidence : ""}
+            </p>
+
+            <div className="mt-6 grid max-w-2xl grid-cols-3 gap-2 sm:gap-3">
+              {[
+                {
+                  label: "Skills",
+                  value: technicalSkills.length,
+                },
+                { label: "Projects", value: projects.length },
+                { label: "Roles", value: workExperience.length },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="rounded-2xl border border-white/10 bg-white/10 px-3 py-3 sm:px-4"
+                >
+                  <p className="text-xl font-black sm:text-2xl">{item.value}</p>
+
+                  <p className="mt-1 text-[9px] font-bold uppercase tracking-wider text-indigo-200 sm:text-[10px]">
+                    {item.label} found
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-4 rounded-3xl border border-white/10 bg-white/10 p-5 backdrop-blur-sm">
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white text-2xl font-black text-indigo-800">
+              {readinessScore === null ? "—" : Math.round(readinessScore) + "%"}
+            </div>
+
+            <div>
+              <p className="text-sm font-bold">Role readiness</p>
+
+              <p className="mt-1 max-w-40 text-xs leading-5 text-indigo-200">
+                Weighted score based on evidence in your resume.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
         {/* LEFT COLUMN */}
@@ -358,21 +409,6 @@ const AnalyzerResult = () => {
                 {summary || "No resume summary was provided."}
               </p>
             </div>
-
-            {readinessScore !== null && readinessScore >= 70 && (
-              <RecommendJobs
-                role={professionalTitle}
-                experience={experienceLevelEvidence}
-                Education={education
-                  .map((item) => getItemText(item, ["qualification", "name"]))
-                  .filter(Boolean)}
-                skills={[...technicalSkills, ...softSkills, ...tools]
-                  .map((skill) =>
-                    getItemText(skill, ["name", "skill", "title"]),
-                  )
-                  .filter(Boolean)}
-              />
-            )}
           </Card>
 
           {/* SKILLS TO DEVELOP */}
@@ -646,7 +682,7 @@ const AnalyzerResult = () => {
             </div>
           </Card>
 
-          {/* SCORE BREAKDOWN: ALL BACKEND CATEGORIES */}
+          {/* SCORE BREAKDOWN */}
           {Object.keys(categoryScores).length > 0 && (
             <Card>
               <SectionHeading
@@ -1073,6 +1109,22 @@ const AnalyzerResult = () => {
           )}
         </main>
       </div>
+
+      {/* FULL-WIDTH JOB RECOMMENDATIONS */}
+      {readinessScore !== null && readinessScore >= 70 && (
+        <div className="mt-10 w-full">
+          <RecommendJobs
+            role={professionalTitle}
+            experience={experienceLevelEvidence}
+            Education={education
+              .map((item) => getItemText(item, ["qualification", "name"]))
+              .filter(Boolean)}
+            skills={[...technicalSkills, ...softSkills, ...tools]
+              .map((skill) => getItemText(skill, ["name", "skill", "title"]))
+              .filter(Boolean)}
+          />
+        </div>
+      )}
     </div>
   );
 };

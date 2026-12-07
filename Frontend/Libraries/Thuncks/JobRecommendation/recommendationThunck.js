@@ -22,7 +22,7 @@ const recommendationThunck = createAsyncThunk(
       );
 
       if (result.data?.remainingCalls !== undefined) {
-        dispatch(setRemainingCalls(result.data.remainingCalls));
+        dispatch(setRemainingCalls(result.data?.remainingCalls));
       }
 
       if (result.status === 200) {
