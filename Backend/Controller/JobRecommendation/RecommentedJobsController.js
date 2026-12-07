@@ -1,10 +1,14 @@
 let LinkedInProvider = require("../../Services/JobRecommendation/linkedinProvider");
 let IndeedProvider = require("../../Services/JobRecommendation/indeedProvider");
 
+const SendGA4WithStatus = require("../../Utilis/SendGA4WithStatus");
+
 const {
   normalizeLinkedInJob,
   normalizeIndeedJob,
 } = require("../../Services/JobRecommendation/JobNormalization");
+
+let JobScore = require("../../Services/JobRecommendation/JobScore");
 
 let RecommentedJobsController = async (req, res) => {
   try {
@@ -29,12 +33,51 @@ let RecommentedJobsController = async (req, res) => {
 
     const normalizedIndeedJobs = indeedJobs.map(normalizeIndeedJob);
 
+    // Combine both platforms
+    const allJobs = [...normalizedIndeedJobs, ...normalizedLinkedInJobs];
+
+    // Calculate scores for all jobs
+    const scoredJobs = await Promise.all(
+      allJobs.map(async (job) => {
+        const score = await JobScore(
+          Experience,
+          Skills,
+          Education,
+          job.jobDescription,
+          job.experienceRequired,
+        );
+
+        return {
+          ...job,
+          ...score,
+        };
+      }),
+    );
+
+    // Sort by highest score and select top 8
+    const topJobs = scoredJobs.sort((a, b) => b.score - a.score).slice(0, 8);
+
+    //send success aclong witha status
+    await SendGA4WithStatus(
+      process.env.Client_ID,
+      "mock_interview",
+      "success",
+      1,
+    );
+
     return res.status(200).json({
-      indeedJobs: normalizedIndeedJobs,
-      linkedInJobs: normalizedLinkedInJobs,
+      jobs: topJobs,
     });
   } catch (error) {
     console.log("Error in RecommentedJobsController:", error);
+
+    await SendGA4WithStatus(
+      process.env.Client_ID,
+      "mock_interview",
+      "failed",
+      0,
+    );
+
     res.status(500).json({ message: error.message });
   }
 };

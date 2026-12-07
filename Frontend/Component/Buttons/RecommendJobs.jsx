@@ -21,7 +21,9 @@ const formatPostedDate = (value) => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
 
-  return new Intl.DateTimeFormat("en-PK", { dateStyle: "medium" }).format(date);
+  return new Intl.DateTimeFormat("en-PK", {
+    dateStyle: "medium",
+  }).format(date);
 };
 
 const getCompanyInitials = (companyName) =>
@@ -32,6 +34,60 @@ const getCompanyInitials = (companyName) =>
     .map((part) => part[0].toUpperCase())
     .join("");
 
+// AI Job Match Score
+const JobMatchScore = ({ score }) => {
+  const numericScore = Number(score);
+
+  const validScore = Number.isFinite(numericScore)
+    ? Math.min(100, Math.max(0, numericScore))
+    : 0;
+
+  const getScoreColor = () => {
+    if (validScore < 30) return "bg-red-500";
+    if (validScore < 50) return "bg-orange-500";
+    if (validScore < 70) return "bg-yellow-500";
+    if (validScore < 85) return "bg-blue-500";
+    return "bg-green-500";
+  };
+
+  const getTextColor = () => {
+    if (validScore < 30) return "text-red-600";
+    if (validScore < 50) return "text-orange-600";
+    if (validScore < 70) return "text-yellow-600";
+    if (validScore < 85) return "text-blue-600";
+    return "text-green-600";
+  };
+
+  return (
+    <div className="mt-5">
+      <div className="mb-2 flex items-center justify-between">
+        <span className="text-sm font-semibold text-slate-700">
+          AI Match Score
+        </span>
+
+        <span className={`text-sm font-bold ${getTextColor()}`}>
+          {validScore}%
+        </span>
+      </div>
+
+      <div
+        className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200"
+        role="progressbar"
+        aria-label="AI job match score"
+        aria-valuenow={validScore}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <div
+          className={`h-full rounded-full transition-all duration-500 ${getScoreColor()}`}
+          style={{ width: `${validScore}%` }}
+        />
+      </div>
+    </div>
+  );
+};
+
+// Individual Job Card
 const JobCard = ({ job }) => {
   const companyName = displayValue(job.companyName);
   const logoUrl = job.companyLogo || job.companyImage || job.logoUrl;
@@ -43,7 +99,9 @@ const JobCard = ({ job }) => {
           <Image
             src={logoUrl}
             alt={companyName + " logo"}
-            className="h-12 w-12 rounded-xl border border-slate-200 object-contain"
+            width={48}
+            height={48}
+            className="h-12 w-12 shrink-0 rounded-xl border border-slate-200 object-contain"
           />
         ) : (
           <div
@@ -62,6 +120,7 @@ const JobCard = ({ job }) => {
           <h3 className="text-lg font-bold text-slate-900">
             {displayValue(job.title)}
           </h3>
+
           <p className="mt-1 font-semibold text-indigo-700">{companyName}</p>
         </div>
 
@@ -69,7 +128,7 @@ const JobCard = ({ job }) => {
           <a
             href={job.jobUrl}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             aria-label={
               "Open " + displayValue(job.title) + " at " + companyName
             }
@@ -87,38 +146,53 @@ const JobCard = ({ job }) => {
           </dt>
           <dd>{displayValue(job.salary)}</dd>
         </div>
+
         <div className="flex gap-2">
           <dt className="flex items-center gap-2 font-semibold text-slate-700">
             <FaMapMarkerAlt aria-hidden="true" /> Location:
           </dt>
           <dd>{displayValue(job.location)}</dd>
         </div>
+
         <div className="flex gap-2">
           <dt className="font-semibold text-slate-700">Job type:</dt>
           <dd>{displayValue(job.employmentType)}</dd>
         </div>
+
         <div className="flex gap-2">
           <dt className="flex items-center gap-2 font-semibold text-slate-700">
             <FaRegClock aria-hidden="true" /> Posted:
           </dt>
           <dd>{formatPostedDate(job.postedAt)}</dd>
         </div>
+
         <div className="flex gap-2">
           <dt className="font-semibold text-slate-700">Experience:</dt>
           <dd>{displayValue(job.experienceRequired)}</dd>
         </div>
+
         <div className="flex gap-2">
           <dt className="font-semibold text-slate-700">Seniority:</dt>
           <dd>{displayValue(job.seniorityLevel)}</dd>
         </div>
+
+        <div className="flex gap-2">
+          <dt className="font-semibold text-slate-700">Source:</dt>
+          <dd>{displayValue(job.source)}</dd>
+        </div>
       </dl>
+
+      {/* AI Matching Progress Bar */}
+      <JobMatchScore score={job.score} />
     </article>
   );
 };
 
+// Recommended Jobs Section
 const JobSourceSection = ({ title, jobs }) => (
   <section className="mt-6">
     <h3 className="mb-3 text-lg font-bold text-slate-800">{title}</h3>
+
     {jobs.length ? (
       <div className="grid gap-4">
         {jobs.map((job, index) => (
@@ -130,14 +204,16 @@ const JobSourceSection = ({ title, jobs }) => (
       </div>
     ) : (
       <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
-        No {title} were found for this profile.
+        No recommended jobs were found for this profile.
       </p>
     )}
   </section>
 );
 
+// Main Component
 const RecommendJobs = ({ role, experience, skills, Education }) => {
   const dispatch = useDispatch();
+
   const { loading, errorMessage, response, success } = useSelector(
     (state) => state.recommendation,
   );
@@ -173,17 +249,12 @@ const RecommendJobs = ({ role, experience, skills, Education }) => {
         </p>
       )}
 
+      {/* Combined Top 8 Recommended Jobs */}
       {success && response && (
         <div className="mt-5">
           <JobSourceSection
-            title="Indeed jobs"
-            jobs={Array.isArray(response.indeedJobs) ? response.indeedJobs : []}
-          />
-          <JobSourceSection
-            title="LinkedIn jobs"
-            jobs={
-              Array.isArray(response.linkedInJobs) ? response.linkedInJobs : []
-            }
+            title="Top 8 Recommended Jobs"
+            jobs={Array.isArray(response.jobs) ? response.jobs : []}
           />
         </div>
       )}
