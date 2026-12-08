@@ -8,7 +8,7 @@ const {
 const { MessagesPlaceholder } = require("@langchain/core/prompts");
 
 let InterviewPrompt = require("../../Prompts/InterviewPrompt");
-let llm = require("../../Config/GroqConfigure");
+let { InterviewLLM } = require("../../Config/GroqConfigure");
 
 //  This object stores history for DIFFERENT users separately
 const messageHistories = {};
@@ -22,7 +22,7 @@ let InterviewService = async (input, sessionId) => {
       ["human", "{input}"],
     ]);
     //create chain
-    let Chain = promptTemplate.pipe(llm);
+    let Chain = promptTemplate.pipe(InterviewLLM);
 
     //  This logic manages memory automatically
     const withHistoryChain = new RunnableWithMessageHistory({

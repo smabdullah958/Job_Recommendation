@@ -14,6 +14,8 @@ let PreprocessJobDescription = require("../../Services/JobRecommendation/PreProc
 
 let RemoveDuplicateJobs = require("../../Services/JobRecommendation/RemoveDuplication");
 
+let { IndeedJobLLm, LinkedInJobLLM } = require("../../Config/GroqConfigure");
+
 let RecommentedJobsController = async (req, res) => {
   const totalStart = Date.now();
 
@@ -46,13 +48,10 @@ let RecommentedJobsController = async (req, res) => {
     console.log("Indeed jobs:", indeedJobs.length);
     console.log("LinkedIn jobs:", linkedInJobs.length);
 
-    // STEP 2: Normalize jobs
     const normalizationStart = Date.now();
 
     const normalizedLinkedInJobs = linkedInJobs.map(normalizeLinkedInJob);
     const normalizedIndeedJobs = indeedJobs.map(normalizeIndeedJob);
-
-    const allJobs = [...normalizedIndeedJobs, ...normalizedLinkedInJobs];
 
     console.log(
       "Normalization duration:",
@@ -60,15 +59,18 @@ let RecommentedJobsController = async (req, res) => {
       "seconds",
     );
 
-    //remove duplicaoitn ina jobs
+    // STEP 3: Remove duplicates independently
 
     const deduplicationStart = Date.now();
 
-    const uniqueJobs = RemoveDuplicateJobs(allJobs);
+    const uniqueLinkedInJobs = RemoveDuplicateJobs(normalizedLinkedInJobs);
+    const uniqueIndeedJobs = RemoveDuplicateJobs(normalizedIndeedJobs);
 
-    console.log("Jobs before deduplication:", allJobs.length);
-    console.log("Jobs after deduplication:", uniqueJobs.length);
-    console.log("Duplicate jobs removed:", allJobs.length - uniqueJobs.length);
+    console.log("Indeed jobs after deduplication:", uniqueIndeedJobs.length);
+    console.log(
+      "LinkedIn jobs after deduplication:",
+      uniqueLinkedInJobs.length,
+    );
 
     console.log(
       "Deduplication duration:",
@@ -76,94 +78,102 @@ let RecommentedJobsController = async (req, res) => {
       "seconds",
     );
 
-    //pre process the jobs descirtion
-    const preprocessedJobs = uniqueJobs.map((job) => {
-      const processed = PreprocessJobDescription(job.jobDescription);
+    // STEP 4: Preprocess descriptions independently
 
-      return {
-        ...job,
-        jobDescription: processed.jobDescription,
-      };
-    });
+    const preprocessedIndeedJobs = uniqueIndeedJobs.map((job) => ({
+      ...job,
+      jobDescription: PreprocessJobDescription(job.jobDescription)
+        .jobDescription,
+    }));
 
-    // STEP 3: AI scoring in batches
+    const preprocessedLinkedInJobs = uniqueLinkedInJobs.map((job) => ({
+      ...job,
+      jobDescription: PreprocessJobDescription(job.jobDescription)
+        .jobDescription,
+    }));
+
+    // STEP 5: AI scoring independently
 
     const scoringStart = Date.now();
 
-    const BATCH_SIZE = 5;
+    const BATCH_SIZE = 7;
 
-    // Add indexes to preserve the original job positions
-    const indexedJobs = preprocessedJobs.map((job, index) => ({
-      ...job,
-      jobIndex: index,
-    }));
-
-    // Divide jobs into batches of 5
-    const jobBatches = [];
-
-    for (let i = 0; i < indexedJobs.length; i += BATCH_SIZE) {
-      jobBatches.push(indexedJobs.slice(i, i + BATCH_SIZE));
-    }
-
-    console.log("Total batches:", jobBatches.length);
-
-    // Score all batches concurrently
-    const batchResults = await Promise.all(
-      jobBatches.map(async (batch, batchIndex) => {
-        const batchStart = Date.now();
-
-        const jobsForScoring = batch.map((job) => ({
-          jobIndex: job.jobIndex,
-          jobDescription: (job.jobDescription || "").slice(0, 6000),
-          experienceRequired: job.experienceRequired || "Not provided",
-        }));
-
-        const scores = await JobScore(
-          Experience,
-          Skills,
-          Education,
-          jobsForScoring,
-        );
-
-        console.log(
-          `Batch ${batchIndex + 1} scoring:`,
-          ((Date.now() - batchStart) / 1000).toFixed(2),
-          "seconds",
-        );
-
-        return scores;
-      }),
-    );
-
-    // Combine results from all batches
-    const allScores = batchResults.flat();
-
-    // Validate that every job received exactly one score
-    if (
-      allScores.length !== preprocessedJobs.length ||
-      new Set(allScores.map((item) => item.jobIndex)).size !== allJobs.length ||
-      allScores.some(
-        (item) =>
-          !Number.isInteger(item.jobIndex) ||
-          item.jobIndex < 0 ||
-          item.jobIndex >= preprocessedJobs.length ||
-          !Number.isFinite(item.score) ||
-          item.score < 0 ||
-          item.score > 100,
-      )
-    ) {
-      throw new Error("Invalid or incomplete AI job scoring results");
-    }
-
-    // Attach the scores to their respective jobs
-    const scoredJobs = preprocessedJobs.map((job, index) => {
-      const matchedScore = allScores.find((item) => item.jobIndex === index);
-
-      return {
+    const ScoreJobsInBatches = async (jobs, llm, platform) => {
+      const indexedJobs = jobs.map((job, index) => ({
         ...job,
-        score: matchedScore.score,
-      };
-    });
+        jobIndex: index,
+      }));
+
+      const jobBatches = [];
+
+      for (let i = 0; i < indexedJobs.length; i += BATCH_SIZE) {
+        jobBatches.push(indexedJobs.slice(i, i + BATCH_SIZE));
+      }
+
+      console.log(`${platform} total batches:`, jobBatches.length);
+
+      const batchResults = await Promise.all(
+        jobBatches.map(async (batch, batchIndex) => {
+          const batchStart = Date.now();
+
+          const jobsForScoring = batch.map((job) => ({
+            jobIndex: job.jobIndex,
+            jobDescription: (job.jobDescription || "").slice(0, 6000),
+            experienceRequired: job.experienceRequired || "Not provided",
+          }));
+
+          const scores = await JobScore(
+            Experience,
+            Skills,
+            Education,
+            jobsForScoring,
+            llm,
+          );
+
+          console.log(
+            `${platform} Batch ${batchIndex + 1} scoring:`,
+            ((Date.now() - batchStart) / 1000).toFixed(2),
+            "seconds",
+          );
+
+          return scores;
+        }),
+      );
+
+      const allScores = batchResults.flat();
+
+      if (
+        allScores.length !== jobs.length ||
+        new Set(allScores.map((item) => item.jobIndex)).size !== jobs.length ||
+        allScores.some(
+          (item) =>
+            !Number.isInteger(item.jobIndex) ||
+            item.jobIndex < 0 ||
+            item.jobIndex >= jobs.length ||
+            !Number.isFinite(item.score) ||
+            item.score < 0 ||
+            item.score > 100,
+        )
+      ) {
+        throw new Error(`Invalid or incomplete ${platform} AI scoring results`);
+      }
+
+      return jobs.map((job, index) => {
+        const matchedScore = allScores.find((item) => item.jobIndex === index);
+
+        return {
+          ...job,
+          score: matchedScore.score,
+        };
+      });
+    };
+
+    // Run Indeed and LinkedIn scoring simultaneously
+
+    const [scoredIndeedJobs, scoredLinkedInJobs] = await Promise.all([
+      ScoreJobsInBatches(preprocessedIndeedJobs, IndeedJobLLm, "Indeed"),
+      ScoreJobsInBatches(preprocessedLinkedInJobs, LinkedInJobLLM, "LinkedIn"),
+    ]);
 
     console.log(
       "Total AI scoring duration:",
@@ -171,8 +181,11 @@ let RecommentedJobsController = async (req, res) => {
       "seconds",
     );
 
-    // STEP 4: Sort and return top 8
-    const topJobs = scoredJobs.sort((a, b) => b.score - a.score).slice(0, 8);
+    // STEP 6: Combine already-scored jobs for final ranking
+
+    const scoredJobs = [...scoredIndeedJobs, ...scoredLinkedInJobs];
+
+    const topJobs = scoredJobs.sort((a, b) => b.score - a.score).slice(0, 6);
 
     // await SendGA4WithStatus(
     //   process.env.Client_ID,

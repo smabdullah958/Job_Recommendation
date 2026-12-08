@@ -1,8 +1,13 @@
 let { ChatPromptTemplate } = require("@langchain/core/prompts");
-let llm = require("../../Config/GroqConfigure");
 let JobBatchScorePrompt = require("../../Prompts/JobScorePrompt");
 
-let JobBatchScore = async (UserExperience, UserSkills, UserEducation, Jobs) => {
+let JobBatchScore = async (
+  UserExperience,
+  UserSkills,
+  UserEducation,
+  Jobs,
+  LLM,
+) => {
   try {
     let promptTemplate = ChatPromptTemplate.fromMessages([
       ["system", JobBatchScorePrompt],
@@ -19,7 +24,7 @@ Jobs to Evaluate:
       ],
     ]);
 
-    let Chain = promptTemplate.pipe(llm);
+    let Chain = promptTemplate.pipe(LLM);
 
     console.log(
       "Batch job description lengths:",

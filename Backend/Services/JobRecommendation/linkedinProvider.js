@@ -1,4 +1,4 @@
-let ApifyProvider = require("../../Config/apify");
+let { Linkedclient } = require("../../Config/apify");
 
 let LinkedInProvider = async (
   Role,
@@ -6,22 +6,20 @@ let LinkedInProvider = async (
   maxItems = 7,
   PostedIn = "pastWeek",
 ) => {
-  let items = await ApifyProvider(async (client) => {
-    let run = await client.actor("curious_coder/linkedin-jobs-scraper").call({
-      keywords: Role,
-      location: Country,
-      limitPerSource: maxItems,
-      datePosted: PostedIn,
-    });
-
-    let result = await client.dataset(run.defaultDatasetId).listItems({
-      clean: true,
-    });
-
-    return result.items;
+  let run = await Linkedclient.actor(
+    "curious_coder/linkedin-jobs-scraper",
+  ).call({
+    keywords: Role,
+    location: Country,
+    limitPerSource: maxItems,
+    datePosted: PostedIn,
   });
 
-  return items;
+  let items = await Linkedclient.dataset(run.defaultDatasetId).listItems({
+    clean: true,
+  });
+
+  return items.items;
 };
 
 module.exports = LinkedInProvider;

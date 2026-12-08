@@ -1111,7 +1111,7 @@ const AnalyzerResult = () => {
       </div>
 
       {/* FULL-WIDTH JOB RECOMMENDATIONS */}
-      {readinessScore !== null && readinessScore >= 70 && (
+      {readinessScore !== null && readinessScore >= 60 && (
         <div className="mt-10 w-full">
           <RecommendJobs
             role={professionalTitle}

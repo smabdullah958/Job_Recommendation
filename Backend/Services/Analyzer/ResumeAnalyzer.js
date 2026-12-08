@@ -1,4 +1,4 @@
-const LLM = require("../../Config/GroqConfigure");
+const { ResumeAnalyzerLLM } = require("../../Config/GroqConfigure");
 const { ChatPromptTemplate } = require("@langchain/core/prompts");
 const AnalyzerPrompt = require("../../Prompts/AnalyzerPrompt");
 
@@ -53,7 +53,7 @@ function extractResponseText(content) {
 const Analyzer = async (PDFText, Role, Experience, onChunk) => {
   try {
     const prompt = ChatPromptTemplate.fromTemplate(AnalyzerPrompt);
-    const chain = prompt.pipe(LLM);
+    const chain = prompt.pipe(ResumeAnalyzerLLM);
 
     let raw = "";
     let finishReason;
