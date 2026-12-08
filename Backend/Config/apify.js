@@ -6,6 +6,8 @@ const ApifyKeys = [
   process.env.APIFY_First_API_KEY,
   process.env.APIFY_Second_API_KEY,
   process.env.APIFY_Third_API_KEY,
+  process.env.APIFY_Fourth_API_KEY,
+  process.env.APIFY_Fifth_API_KEY,
 ].filter(Boolean);
 
 const isRateLimitError = (error) => {

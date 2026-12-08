@@ -12,6 +12,8 @@ let JobScore = require("../../Services/JobRecommendation/BatchJobScore");
 
 let PreprocessJobDescription = require("../../Services/JobRecommendation/PreProcessJobDescription");
 
+let RemoveDuplicateJobs = require("../../Services/JobRecommendation/RemoveDuplication");
+
 let RecommentedJobsController = async (req, res) => {
   const totalStart = Date.now();
 
@@ -58,8 +60,24 @@ let RecommentedJobsController = async (req, res) => {
       "seconds",
     );
 
+    //remove duplicaoitn ina jobs
+
+    const deduplicationStart = Date.now();
+
+    const uniqueJobs = RemoveDuplicateJobs(allJobs);
+
+    console.log("Jobs before deduplication:", allJobs.length);
+    console.log("Jobs after deduplication:", uniqueJobs.length);
+    console.log("Duplicate jobs removed:", allJobs.length - uniqueJobs.length);
+
+    console.log(
+      "Deduplication duration:",
+      ((Date.now() - deduplicationStart) / 1000).toFixed(2),
+      "seconds",
+    );
+
     //pre process the jobs descirtion
-    const preprocessedJobs = allJobs.map((job) => {
+    const preprocessedJobs = uniqueJobs.map((job) => {
       const processed = PreprocessJobDescription(job.jobDescription);
 
       return {
@@ -122,13 +140,13 @@ let RecommentedJobsController = async (req, res) => {
 
     // Validate that every job received exactly one score
     if (
-      allScores.length !== allJobs.length ||
+      allScores.length !== preprocessedJobs.length ||
       new Set(allScores.map((item) => item.jobIndex)).size !== allJobs.length ||
       allScores.some(
         (item) =>
           !Number.isInteger(item.jobIndex) ||
           item.jobIndex < 0 ||
-          item.jobIndex >= allJobs.length ||
+          item.jobIndex >= preprocessedJobs.length ||
           !Number.isFinite(item.score) ||
           item.score < 0 ||
           item.score > 100,
@@ -138,7 +156,7 @@ let RecommentedJobsController = async (req, res) => {
     }
 
     // Attach the scores to their respective jobs
-    const scoredJobs = allJobs.map((job, index) => {
+    const scoredJobs = preprocessedJobs.map((job, index) => {
       const matchedScore = allScores.find((item) => item.jobIndex === index);
 
       return {
@@ -156,12 +174,12 @@ let RecommentedJobsController = async (req, res) => {
     // STEP 4: Sort and return top 8
     const topJobs = scoredJobs.sort((a, b) => b.score - a.score).slice(0, 8);
 
-    await SendGA4WithStatus(
-      process.env.Client_ID,
-      "mock_interview",
-      "success",
-      1,
-    );
+    // await SendGA4WithStatus(
+    //   process.env.Client_ID,
+    //   "mock_interview",
+    //   "success",
+    //   1,
+    // );
 
     console.log(
       "Total request duration:",
@@ -176,12 +194,12 @@ let RecommentedJobsController = async (req, res) => {
   } catch (error) {
     console.log("Error in RecommentedJobsController:", error);
 
-    await SendGA4WithStatus(
-      process.env.Client_ID,
-      "mock_interview",
-      "failed",
-      0,
-    );
+    // await SendGA4WithStatus(
+    //   process.env.Client_ID,
+    //   "mock_interview",
+    //   "failed",
+    //   0,
+    // );
 
     res.status(500).json({ message: error.message });
   }

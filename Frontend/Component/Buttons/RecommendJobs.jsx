@@ -11,7 +11,7 @@ import {
   FaRegClock,
   FaSearch,
 } from "react-icons/fa";
-import ButtonLoader from "@/Component/Loader/ButtonLoader";
+import JobRecommendationLoader from "@/Component/Loader/JobRecommendationLoader";
 import recommendationThunck from "@/Libraries/Thuncks/JobRecommendation/recommendationThunck";
 
 const displayValue = (value) => {
@@ -300,10 +300,7 @@ const RecommendJobs = ({ role, experience, skills, Education }) => {
           }`}
         >
           {loading ? (
-            <>
-              <ButtonLoader />
-              <span>Finding jobs...</span>
-            </>
+            <span>Finding jobs...</span>
           ) : (
             <>
               <FaSearch aria-hidden="true" />
@@ -323,19 +320,8 @@ const RecommendJobs = ({ role, experience, skills, Education }) => {
         </p>
       )}
 
-      {/* LOADING */}
-      {loading && (
-        <div className="p-10 text-center">
-          <p className="text-sm font-semibold text-slate-600">
-            Searching Indeed and LinkedIn for relevant roles...
-          </p>
-
-          <p className="mt-2 text-xs text-slate-400">
-            Evaluating opportunities against your career profile.
-          </p>
-        </div>
-      )}
-
+      {/* JOB RECOMMENDATION LOADER */}
+      {loading && <JobRecommendationLoader />}
       {/* RESULTS */}
       {success && Array.isArray(response) && (
         <div className="p-5 sm:p-7">

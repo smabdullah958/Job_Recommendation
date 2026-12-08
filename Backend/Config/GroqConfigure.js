@@ -25,8 +25,22 @@ try {
     maxTokens: 10000,
   });
 
+  const FourthLLM = new ChatGroq({
+    model: "openai/gpt-oss-120b",
+    apiKey: process.env.Groq_Fourth_API,
+    temperature: 0,
+    maxTokens: 10000,
+  });
+
+  const FifthLLM = new ChatGroq({
+    model: "openai/gpt-oss-120b",
+    apiKey: process.env.Groq_Fifth_API,
+    temperature: 0,
+    maxTokens: 10000,
+  });
+
   llm = FirstLLM.withFallbacks({
-    fallbacks: [SecondLLM, ThirdLLM],
+    fallbacks: [SecondLLM, ThirdLLM, FourthLLM, FifthLLM],
   });
 } catch (err) {
   console.log("internal error", err);
