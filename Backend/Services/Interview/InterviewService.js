@@ -46,20 +46,22 @@ let InterviewService = async (input, sessionId) => {
       historyMessagesKey: "history",
     });
 
-    let response = await withHistoryChain.invoke(
+    // Return the streaming response.
+    const stream = await withHistoryChain.stream(
       { input },
-      { configurable: { sessionId: sessionId } },
+      {
+        configurable: {
+          sessionId: sessionId,
+        },
+      },
     );
 
-    console.log(response.content);
-
-    //check history
-    let history = await messageHistories[sessionId];
-    console.log("istory si ", history.messages);
-
-    return response.content;
+    return stream;
   } catch (err) {
     console.log("internal error questoins is not generated", err);
+    throw new Error(
+      "The AI service is temporarily unavailable. Please try again later.",
+    );
   }
 };
 

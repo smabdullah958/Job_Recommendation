@@ -1,4 +1,5 @@
 "use client";
+
 import toast from "react-hot-toast";
 import { useState, useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
@@ -13,7 +14,7 @@ const InterviewPage = () => {
     (state) => state.InterviewSlice,
   );
 
-  // get role remainingCalls from a global slice and also here it is used to show the remining number of a calls role froma gloabl slice and also it run when we can open  website or  reload a website
+  // Get role and remaining API calls from GlobalSlice
   let {
     remainingCalls,
     ShowPopUp,
@@ -21,13 +22,11 @@ const InterviewPage = () => {
     Role: role,
   } = useSelector((state) => state.GlobalSlice);
 
-  //signup role
+  // Signup role
   let { Role } = useSelector((state) => state.SignUpSlice);
 
-  //login role
+  // Login role
   let { UserRole } = useSelector((state) => state.LogInSlice);
-
-  // let role = useSelector((state) => state.GlobalSlice.Role); //get role froma gloabl slice and also it run when we can open  website or  reload a website
 
   let IsRole =
     (Role === "User" || UserRole === "User" || role === "User") &&
@@ -37,7 +36,7 @@ const InterviewPage = () => {
 
   const [input, setInput] = useState("");
 
-  //chat message state
+  // Chat messages
   const [messages, setMessages] = useState([
     {
       role: "ai",
@@ -46,33 +45,7 @@ const InterviewPage = () => {
     },
   ]);
 
-  //  useEffect to catch the backend response when it arrives in Redux
-  useEffect(() => {
-    if (success && response) {
-      // Check if the message is already in the list to avoid duplicates
-      const lastMessage = messages[messages.length - 1];
-      if (lastMessage?.content !== response) {
-        setMessages((prev) => [...prev, { role: "ai", content: response }]);
-      }
-    }
-  }, [success, response]); // Triggers whenever response changes
-
-  const InterviewFunction = async (e) => {
-    if (e) e.preventDefault();
-    if (!input.trim() || loading) return;
-
-    //if role is user
-    const userMessage = { role: "user", content: input };
-    setMessages((prev) => [...prev, userMessage]);
-    const currentInput = input;
-    setInput("");
-
-    //call backend
-    await dispatch(InterviewThunck({ Input: currentInput }));
-  };
-
-  //reset the states when the page is load
-
+  // Reset states when the page loads
   useEffect(() => {
     dispatch(ResetInterviewState());
 
@@ -87,14 +60,80 @@ const InterviewPage = () => {
     ]);
   }, [dispatch]);
 
+  // IMPORTANT:
+  // Update the existing AI message whenever a new streaming chunk
+  // arrives in Redux. Do not wait for success.
   useEffect(() => {
-    if (errorMessage) {
-      toast.error(errorMessage);
-      dispatch(ResetInterviewState());
-    }
-  }, [errorMessage]);
+    if (!response) return;
 
-  //show the chatbot loader when move to a intervew section
+    setMessages((prev) => {
+      const lastMessage = prev[prev.length - 1];
+
+      // Update the current AI placeholder with the accumulated response
+      if (lastMessage?.role === "ai") {
+        return prev.map((message, index) =>
+          index === prev.length - 1
+            ? { ...message, content: response }
+            : message,
+        );
+      }
+
+      // Fallback: add an AI message if no placeholder exists
+      return [...prev, { role: "ai", content: response }];
+    });
+  }, [response]);
+
+  // Handle sending a message
+  const InterviewFunction = async (e) => {
+    if (e) {
+      e.preventDefault();
+    }
+
+    if (!input.trim() || loading || !IsRole) return;
+
+    const currentInput = input.trim();
+
+    // Add the user's message and an empty AI message immediately
+    setMessages((prev) => [
+      ...prev,
+      {
+        role: "user",
+        content: currentInput,
+      },
+      {
+        role: "ai",
+        content: "",
+      },
+    ]);
+
+    setInput("");
+
+    // Call backend streaming API
+    await dispatch(InterviewThunck({ Input: currentInput }));
+  };
+
+  // Handle backend errors
+  useEffect(() => {
+    if (!errorMessage) return;
+
+    toast.error(errorMessage);
+
+    // Remove the empty AI placeholder if the stream failed
+    // before receiving any response.
+    setMessages((prev) => {
+      const lastMessage = prev[prev.length - 1];
+
+      if (lastMessage?.role === "ai" && !lastMessage.content) {
+        return prev.slice(0, -1);
+      }
+
+      return prev;
+    });
+
+    dispatch(ResetInterviewState());
+  }, [errorMessage, dispatch]);
+
+  // Show chatbot loader when opening the interview section
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -110,7 +149,6 @@ const InterviewPage = () => {
           Success ||
           errorMessage ||
           remainingCalls === 0 ||
-          //show popups is also use to show the popup when thre remaining calls is greater than a 0 brother
           ShowPopUp === true) && (
           <RemainingAPICalls remaining={remainingCalls} />
         )}
@@ -120,13 +158,15 @@ const InterviewPage = () => {
           Master Your{" "}
           <span className="text-indigo-600 font-black">Interview</span>
         </h1>
+
         <p className="mt-4 text-lg text-slate-500 max-w-2xl mx-auto leading-relaxed font-medium">
           Practice real-world questions with our AI assistant.
         </p>
       </section>
-      <main className="flex-1 flex  flex-col md:max-w-[85%] 2xl:max-w-[65%] mx-auto w-full p-4 md:p-8 overflow-hidden">
-        <div className="flex-1 bg-white rounded-[3rem] shadow-2xl shadow-indigo-100/50 border border-slate-200 flex flex-col overflow-hidden min-h-[500px] ">
-          {/* chat */}
+
+      <main className="flex-1 flex flex-col md:max-w-[85%] 2xl:max-w-[65%] mx-auto w-full p-4 md:p-8 overflow-hidden">
+        <div className="flex-1 bg-white rounded-[3rem] shadow-2xl shadow-indigo-100/50 border border-slate-200 flex flex-col overflow-hidden min-h-[500px]">
+          {/* CHAT */}
           <div className="flex-1 overflow-y-auto p-6 md:p-10 space-y-8 custom-scrollbar">
             {messages.map((msg, index) => (
               <div
@@ -136,26 +176,38 @@ const InterviewPage = () => {
                 }`}
               >
                 <div
-                  className={`relative max-w-[85%]  px-6 py-4 text-sm md:text-base transition-all duration-300 ${
+                  className={`relative max-w-[85%] px-6 py-4 text-sm md:text-base transition-all duration-300 ${
                     msg.role === "user"
                       ? "bg-gradient-to-br from-indigo-600 to-blue-700 text-white rounded-2xl rounded-tr-none shadow-lg shadow-indigo-200"
                       : "bg-slate-50 text-slate-700 rounded-2xl rounded-tl-none border border-slate-100 shadow-sm"
                   }`}
                 >
-                  {/* Small Label for Role */}
+                  {/* Message role */}
                   <span
-                    className={`text-[10px] uppercase font-black tracking-widest absolute -top-5 ${msg.role === "user" ? "right-0 text-indigo-400" : "left-0 text-slate-400"}`}
+                    className={`text-[10px] uppercase font-black tracking-widest absolute -top-5 ${
+                      msg.role === "user"
+                        ? "right-0 text-indigo-400"
+                        : "left-0 text-slate-400"
+                    }`}
                   >
                     {msg.role === "user" ? "You" : "Interviewer"}
                   </span>
 
-                  <p className="leading-relaxed font-medium">{msg.content}</p>
+                  <p className="leading-relaxed font-medium whitespace-pre-wrap">
+                    {msg.content}
+                    {loading &&
+                      msg.role === "ai" &&
+                      index === messages.length - 1 &&
+                      response && (
+                        <span className="inline-block w-1.5 h-4 ml-1 bg-indigo-500 animate-pulse align-middle" />
+                      )}
+                  </p>
                 </div>
               </div>
             ))}
 
-            {/*   Loading indicator */}
-            {loading && (
+            {/* Loading indicator: shown before the first AI chunk arrives */}
+            {loading && !response && (
               <div className="flex justify-end items-center gap-3">
                 <div className="bg-slate-100 px-5 py-3 rounded-2xl rounded-tl-none border border-slate-200 shadow-sm flex gap-1">
                   <span className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce"></span>
@@ -168,13 +220,17 @@ const InterviewPage = () => {
 
           {/* INPUT AREA */}
           <div className="mt-auto p-6 bg-slate-50/50 border-t border-slate-100 backdrop-blur-sm">
-            <form className=" mx-auto relative flex items-center gap-3">
+            <form
+              onSubmit={InterviewFunction}
+              className="mx-auto relative flex items-center gap-3"
+            >
               <textarea
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
-                    InterviewFunction();
+                    e.preventDefault();
+                    InterviewFunction(e);
                   }
                 }}
                 rows="1"
@@ -184,9 +240,13 @@ const InterviewPage = () => {
               />
 
               <button
-                onClick={InterviewFunction}
-                disabled={loading || !IsRole}
-                className={`p-2 sm:p-4 text-white font-black rounded-2xl shadow-lg ${IsRole ? " bg-indigo-600 disabled:opacity-50  transition-all flex items-center justify-center sm-gap-2" : "bg-indigo-600 opacity-30 cursor-not-allowed   "}`}
+                type="submit"
+                disabled={loading || !IsRole || !input.trim()}
+                className={`p-2 sm:p-4 text-white font-black rounded-2xl shadow-lg ${
+                  IsRole
+                    ? "bg-indigo-600 disabled:opacity-50 transition-all flex items-center justify-center sm-gap-2"
+                    : "bg-indigo-600 opacity-30 cursor-not-allowed"
+                }`}
               >
                 <svg
                   width="20"

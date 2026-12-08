@@ -4,7 +4,7 @@ const { ChatGroq } = require("@langchain/groq");
 
 const InterviewLLM = new ChatGroq({
   model: "openai/gpt-oss-120b",
-  apiKey: process.env.Groq_First_API,
+  apiKey: process.env.Groq_Second_API,
   temperature: 0,
   maxTokens: 10000,
   reasoningEffort: "medium",
@@ -12,7 +12,7 @@ const InterviewLLM = new ChatGroq({
 
 const ResumeAnalyzerLLM = new ChatGroq({
   model: "openai/gpt-oss-120b",
-  apiKey: process.env.Groq_First_API,
+  apiKey: process.env.Groq_Third_API,
   temperature: 0,
   maxTokens: 10000,
   reasoningEffort: "medium",
@@ -20,7 +20,7 @@ const ResumeAnalyzerLLM = new ChatGroq({
 
 const IndeedJobLLm = new ChatGroq({
   model: "openai/gpt-oss-120b",
-  apiKey: process.env.Groq_First_API,
+  apiKey: process.env.Groq_Fourth_API,
   temperature: 0,
   maxTokens: 10000,
   reasoningEffort: "medium",
@@ -28,7 +28,7 @@ const IndeedJobLLm = new ChatGroq({
 
 const LinkedInJobLLM = new ChatGroq({
   model: "openai/gpt-oss-120b",
-  apiKey: process.env.Groq_First_API,
+  apiKey: process.env.Groq_Fifth_API,
   temperature: 0,
   maxTokens: 10000,
   reasoningEffort: "medium",

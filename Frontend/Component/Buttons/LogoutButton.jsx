@@ -29,6 +29,8 @@ import { ResetAnalyzer } from "@/Libraries/Slices/Analyzer/AnalyzerSlice"; //to 
 
 import GetUnreadNotification from "@/Libraries/Thuncks/Notification/UnreadNotification"; //clear the unread message
 
+import { resetRecommendations } from "@/Libraries/Slices/JobRecommendation/recommendation";
+
 const LogoutButton = () => {
   let dispatch = useDispatch();
   let router = useRouter();
@@ -53,6 +55,7 @@ const LogoutButton = () => {
       dispatch(ResetInterviewState()); //reset all the state ofa interview
       dispatch(ResetResume()); //reset all the state of a resume
       dispatch(GetUnreadNotification()); //clear the unread message count
+      dispatch(resetRecommendations()); //reset the job recommendation
     }
   }, [success]);
 

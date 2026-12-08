@@ -1,51 +1,55 @@
 import { createSlice } from "@reduxjs/toolkit";
 import InterviewThunck from "@/Libraries/Thuncks/Interview/InterviewThunck";
 
-let initialState = {
+const initialState = {
   loading: false,
   error: false,
-  response: null,
+  response: "",
   success: false,
   errorMessage: null,
-  ShowPopUp:false
+  ShowPopUp: false,
 };
 
-let InterviewSlice = createSlice({
+const InterviewSlice = createSlice({
   name: "Interviewslice",
   initialState,
+
   reducers: {
-    ResetInterviewState:(state)=>{
-      state.error=false;
-        state.loading=false;
-        state.response=null;
-        state.success=false
-        state.errorMessage=null
+    ResetInterviewState: () => ({ ...initialState }),
+
+    appendInterviewChunk: (state, action) => {
+      state.response += action.payload;
     },
   },
+
   extraReducers: (builder) => {
-    builder;
-    builder.addCase(InterviewThunck.rejected, (state,action) => {
-      state.loading = false,
-        state.error = true,
-        state.success = false,
-        state.response = null;
-        state.errorMessage = action?.payload?.message; //get errror message from backend
-    });
-    builder.addCase(InterviewThunck.pending, (state) => {
-      state.loading = true,
-        state.error = false,
-        state.response = null,
+    builder
+      .addCase(InterviewThunck.pending, (state) => {
+        state.loading = true;
+        state.error = false;
+        state.response = "";
         state.success = false;
-    });
-    builder.addCase(InterviewThunck.fulfilled, (state, action) => {
-      state.loading = false,
-        state.error = false,
-        state.success = true,
-        state.response = action?.payload?.response; //getresposne
-    });
+        state.errorMessage = null;
+      })
+
+      .addCase(InterviewThunck.fulfilled, (state) => {
+        state.loading = false;
+        state.error = false;
+        state.success = true;
+      })
+
+      .addCase(InterviewThunck.rejected, (state, action) => {
+        state.loading = false;
+        state.error = true;
+        state.success = false;
+        state.errorMessage =
+          action.payload?.message ||
+          "The AI service is temporarily unavailable. Please try again later.";
+      });
   },
 });
 
 export default InterviewSlice.reducer;
 
-export let {ResetInterviewState}=InterviewSlice.actions
+export const { ResetInterviewState, appendInterviewChunk } =
+  InterviewSlice.actions;
