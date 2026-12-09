@@ -4,10 +4,10 @@ import Image from "next/image";
 import HeaderWrapper from "./HeaderWrapper";
 const Header = () => {
   return (
-    <header className=" sticky top-0 z-50">
-      <div className=" hidden md:flex justify-between items-center md:h-16 bg-[#618cf9] shadow-lg  mx-auto px-3 lg:px-6  h-16 2xl:h-20 ">
+    <header className="sticky top-0 z-50 border-b border-[#EAE9E2] bg-[#FAF9F6]/95 backdrop-blur">
+      <div className="hidden md:flex mx-auto h-16 max-w-7xl items-center justify-between px-6 2xl:h-20">
         {/* Logo / Brand */}
-        <div className="relative size-10 2xl:size-16">
+        <Link href="/" className="relative size-10 2xl:size-12" aria-label="AI Career Assistant home">
           <Image
             loading="lazy"
             src="/logo.png"
@@ -15,30 +15,30 @@ const Header = () => {
             fill
             className="object-contain"
           />
-        </div>
+        </Link>
         {/* Navigation Links */}
-        <nav className="flex gap-6 text-lg 2xl:text-2xl font-medium">
+        <nav className="flex gap-7 text-sm font-medium">
           <Link
             href="/"
-            className="text-white hover:text-blue-700 transition-colors duration-300"
+            className="text-[#526159] transition-colors duration-300 hover:text-[#315C50]"
           >
             Home
           </Link>
           <Link
             href="/Resume"
-            className="text-white hover:text-blue-700 transition-colors duration-300"
+            className="text-[#526159] transition-colors duration-300 hover:text-[#315C50]"
           >
             Resume
           </Link>
           <Link
             href="/ATS_Analyzer"
-            className="text-white hover:text-blue-700 transition-colors duration-300"
+            className="text-[#526159] transition-colors duration-300 hover:text-[#315C50]"
           >
             Resume Analyzer
           </Link>
           <Link
             href="/Interview"
-            className="text-white hover:text-blue-700 transition-colors duration-300"
+            className="text-[#526159] transition-colors duration-300 hover:text-[#315C50]"
           >
             Interview Questions
           </Link>

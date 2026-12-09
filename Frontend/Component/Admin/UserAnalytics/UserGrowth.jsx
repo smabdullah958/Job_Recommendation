@@ -82,7 +82,7 @@ const UserGrowth = () => {
                 type="monotone"
                 dataKey="New_User"
                 name="New Users"
-                stroke="#2563eb"
+                stroke="#315c50"
                 strokeWidth={3}
                 dot={{ r: 4 }}
                 activeDot={{ r: 6 }}
@@ -94,7 +94,7 @@ const UserGrowth = () => {
                 type="monotone"
                 dataKey="Active_User"
                 name="Active Users"
-                stroke="#10b981"
+                stroke="#78977b"
                 strokeWidth={3}
                 dot={{ r: 4 }}
                 activeDot={{ r: 6 }}
@@ -106,7 +106,7 @@ const UserGrowth = () => {
                 type="monotone"
                 dataKey="Total_User"
                 name="Total Users"
-                stroke="#7c3aed"
+                stroke="#a6b9a4"
                 strokeWidth={3}
                 dot={{ r: 4 }}
                 activeDot={{ r: 6 }}

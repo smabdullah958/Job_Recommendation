@@ -37,16 +37,13 @@ import BoldDownloadPDF from "@/Component/ResumeTemplate/Bold/BoldDownloadPDF";
 import ProfessionalCVPreview from "@/Component/ResumeTemplate/Porfessional/ProfessionalCVPreview";
 import ProfessionalDownloadPDF from "@/Component/ResumeTemplate/Porfessional/ProfessionalDownloadPDF";
 
-const page = () => {
+const Page = () => {
   let parms = useParams();
   const previewRef = useRef(null); // Create the reference
   let dispatch = useDispatch();
   let { success, loading, errorMessage } = useSelector(
     (state) => state.ResumeSlice,
   );
-
-  // // get remainingCalls from a interivew slice and also here it is used to show the remining number of a calls
-  // let { remainingCalls, ShowPopUp } = useSelector((state) => state.GlobalSlice);
 
   // get role remainingCalls from a global slice and also here it is used to show the remining number of a calls role froma gloabl slice and also it run when we can open  website or  reload a website
   let {
@@ -175,4 +172,4 @@ const page = () => {
   );
 };
 
-export default page;
+export default Page;

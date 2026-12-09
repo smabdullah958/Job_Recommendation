@@ -17,7 +17,7 @@ const extractExperience = (description = "") => {
 
 const extractSalary = (description = "") => {
   const patterns = [
-    /(?:salary|pay|salary bracket|salary range)\s*[:\-]?\s*(?:PKR|Rs\.?|USD|\$)?\s*[\d,]+\s*(?:-|–|to)\s*(?:PKR|Rs\.?|USD|\$)?\s*[\d,]+(?:\s*(?:per month|\/month|a month|per year|\/year))?/i,
+    /(?:salary|pay|salary bracket|salary range)\s*[:-]?\s*(?:PKR|Rs\.?|USD|\$)?\s*[\d,]+\s*(?:-|–|to)\s*(?:PKR|Rs\.?|USD|\$)?\s*[\d,]+(?:\s*(?:per month|\/month|a month|per year|\/year))?/i,
     /(?:PKR|Rs\.?)\s*[\d,]+(?:\s*(?:-|–|to)\s*(?:PKR|Rs\.?)?\s*[\d,]+)?\s*(?:per month|\/month|a month|per year|\/year)/i,
   ];
 
@@ -74,4 +74,4 @@ const normalizeIndeedJob = (job) => {
   };
 };
 
-export { normalizeLinkedInJob, normalizeIndeedJob };
+module.exports = { normalizeLinkedInJob, normalizeIndeedJob };

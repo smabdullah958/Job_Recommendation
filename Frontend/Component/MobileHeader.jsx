@@ -5,6 +5,7 @@ import Image from "next/image";
 import { IoNotificationsOutline } from "react-icons/io5";
 import GetUnreadNotification from "@/Libraries/Thuncks/Notification/UnreadNotification";
 import { useDispatch, useSelector } from "react-redux";
+import { FiMenu, FiX } from "react-icons/fi";
 const MobileHeader = () => {
   let dispatch = useDispatch();
 
@@ -25,13 +26,13 @@ const MobileHeader = () => {
   }, [dispatch]);
 
   return (
-    <header className="md:hidden bg-[#618cf9] shadow-lg ">
+    <header className="relative z-40 border-b border-[#EAE9E2] bg-[#FAF9F6] md:hidden">
       {/* Top bar with logo + burger */}
-      <div className=" px-6 flex items-center justify-between h-16">
+        <div className="flex h-16 items-center justify-between px-5">
         {/* Logo */}
 
         <div className="relative w-16 h-20">
-          <Image
+            <Image
             loading="lazy"
             src="/logo.png"
             alt="logo"
@@ -53,56 +54,49 @@ const MobileHeader = () => {
           {/* Burger button */}
           {showMenu ? (
             //CROSS ICON
-            <span className="mr-5">
+            <span className="mr-2">
               <button onClick={() => setShowMenu(false)}>
-                <span className="absolute w-6 h-[2px] bg-white rotate-45 "></span>
-                <span className="absolute w-6 h-[2px] bg-white -rotate-45"></span>
+                <FiX size={23} className="text-[#315C50]" />
               </button>
             </span>
           ) : (
             <button
               onClick={() => setShowMenu(true)}
-              className="focus:outline-none"
+              className="text-[#315C50] focus:outline-none"
             >
-              <Image
-                src="/burger.webp"
-                alt="menu"
-                width={30}
-                height={30}
-                loading="lazy"
-              />
+              <FiMenu size={23} aria-label="Open menu" />
             </button>
           )}
         </div>
       </div>
       {/* Slide-down menu */}
       {showMenu && (
-        <div className="absolute top-16 left-0 w-full bg-[#618cf9] shadow-md z-50 animate-slideDown ">
-          <nav className="flex flex-col justify-center items-center gap-4 p-6 text-lg font-medium">
+        <div className="absolute left-0 top-16 z-50 w-full border-b border-[#EAE9E2] bg-[#FAF9F6] shadow-lg animate-slideDown">
+          <nav className="flex flex-col items-center justify-center gap-4 p-6 text-base font-medium">
             <Link
               href="/"
-              className="text-white hover:text-blue-700 transition-colors duration-300"
+              className="text-[#526159] transition-colors duration-300 hover:text-[#315C50]"
               onClick={closeMenu}
             >
               Home
             </Link>
             <Link
               href="/Resume"
-              className="text-white hover:text-blue-700 transition-colors duration-300"
+              className="text-[#526159] transition-colors duration-300 hover:text-[#315C50]"
               onClick={closeMenu}
             >
               Resume
             </Link>
             <Link
               href="/ATS_Analyzer"
-              className="text-white hover:text-blue-700 transition-colors duration-300"
+              className="text-[#526159] transition-colors duration-300 hover:text-[#315C50]"
               onClick={closeMenu}
             >
               ATS Analyzer
             </Link>
             <Link
               href="Interview"
-              className="text-white hover:text-blue-700 transition-colors duration-300"
+              className="text-[#526159] transition-colors duration-300 hover:text-[#315C50]"
               onClick={closeMenu}
             >
               Interview Questions

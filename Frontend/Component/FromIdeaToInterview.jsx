@@ -1,78 +1,28 @@
 "use client";
 import Link from "next/link";
 import { useSelector } from "react-redux";
+import { FiArrowUpRight } from "react-icons/fi";
+
+const steps = [
+  { number: "01", title: "Share where you are", text: "Add your experience, skills, and the kind of work you want to do." },
+  { number: "02", title: "Get thoughtful guidance", text: "Use focused tools to shape your resume, practice, and explore roles." },
+  { number: "03", title: "Move forward with confidence", text: "Take the next step with a clearer story and a stronger plan." },
+];
 
 const HowWorks = () => {
-  //get role from a global slice
-  let { Role: role } = useSelector((state) => state.GlobalSlice);
-
-  //signup role
-  let { Role } = useSelector((state) => state.SignUpSlice);
-
-  //login role
-  let { UserRole } = useSelector((state) => state.LogInSlice);
-
-  let IsRole = Role === "User" || UserRole === "User" || role === "User";
+  const { Role: role } = useSelector((state) => state.GlobalSlice);
+  const { Role } = useSelector((state) => state.SignUpSlice);
+  const { UserRole } = useSelector((state) => state.LogInSlice);
+  const IsRole = Role === "User" || UserRole === "User" || role === "User";
 
   return (
-    <section className=" sm:pt-16 pb-1 px-6 bg-white text-center">
-      <h3 className="text-3xl md:text-4xl font-bold mb-4 text-gray-900">
-        From Idea to Interview In Minutes
-      </h3>
-      <p className="text-gray-600 mb-12 max-w-2xl mx-auto">
-        No complex steps. Just tell us about yourself our AI does the heavy
-        lifting.
-      </p>
-
-      <div className="grid md:grid-cols-3 gap-8">
-        {/* Step 1 */}
-        <div className="p-8 rounded-2xl bg-gradient-to-b from-indigo-50 to-white shadow-lg hover:shadow-2xl transition relative">
-          <div className="text-5xl font-extrabold text-indigo-100 absolute -top-6 left-6">
-            01
-          </div>
-          <h4 className="text-xl font-semibold text-indigo-600 mb-3 mt-4">
-            Tell Us About You
-          </h4>
-          <p className="text-gray-600">
-            Enter your skills, experience, or job role no formatting needed.
-          </p>
+    <section id="how-it-works" className="bg-[#F3F4EE] px-5 py-20 sm:px-8 sm:py-28">
+      <div className="mx-auto max-w-7xl">
+        <div className="mx-auto max-w-2xl text-center"><p className="mb-3 text-xs font-semibold uppercase tracking-[.18em] text-[#6C8A79]">A clearer path forward</p><h2 className="text-3xl font-semibold tracking-[-.04em] text-[#1C2421] sm:text-4xl">From first thought to next opportunity.</h2><p className="mt-4 text-base leading-7 text-[#748078]">Make progress at your own pace, with practical support at every step.</p></div>
+        <div className="mt-14 grid gap-5 md:grid-cols-3">
+          {steps.map((step, i) => <div key={step.number} className="relative rounded-2xl border border-[#E1E5DC] bg-white p-7 sm:p-8"><div className="flex items-center justify-between"><span className="text-xs font-semibold tracking-[.18em] text-[#315C50]">STEP {step.number}</span><span className="h-px flex-1 bg-[#E8EBE4] ml-5" /></div><h3 className="mt-8 text-xl font-semibold tracking-tight text-[#29332E]">{step.title}</h3><p className="mt-3 text-sm leading-6 text-[#737D76]">{step.text}</p>{i < 2 && <span className="absolute -right-3 top-1/2 z-10 hidden h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full border border-[#E1E5DC] bg-[#F3F4EE] text-[#789080] md:flex"><FiArrowUpRight size={13} /></span>}</div>)}
         </div>
-
-        {/* Step 2 */}
-        <div className="p-8 rounded-2xl bg-gradient-to-b from-blue-50 to-white shadow-lg hover:shadow-2xl transition relative">
-          <div className="text-5xl font-extrabold text-blue-100 absolute -top-6 left-6">
-            02
-          </div>
-          <h4 className="text-xl font-semibold text-blue-600 mb-3 mt-4">
-            AI Gets to Work
-          </h4>
-          <p className="text-gray-600">
-            Our AI instantly generates your resume, interview questions, and ATS
-            analysis.
-          </p>
-        </div>
-
-        {/* Step 3 */}
-        <div className="p-8 rounded-2xl bg-gradient-to-b from-indigo-100 to-white shadow-lg hover:shadow-2xl transition relative">
-          <div className="text-5xl font-extrabold text-indigo-200 absolute -top-6 left-6">
-            03
-          </div>
-          <h4 className="text-xl font-semibold text-indigo-700 mb-3 mt-4">
-            Get Hired Faster
-          </h4>
-          <p className="text-gray-600">
-            Download, improve, and confidently apply for your dream job.
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-6 mb-10 flex justify-center ">
-        <Link
-          href={IsRole ? "/Resume" : "/SignUp"} //if the user is login  than it will go to resume page otherwise it will go to a signup page
-          className="bg-indigo-600 text-white px-6 py-3 rounded-xl hover:bg-indigo-700 shadow-indigo-400 shadow-2xl hover:-translate-y-0.5 transition-all duration-300"
-        >
-          Try Now
-        </Link>
+        <div className="mt-9 text-center"><Link href={IsRole ? "/Resume" : "/SignUp"} className="inline-flex items-center gap-2 rounded-xl border border-[#315C50]/20 bg-transparent px-5 py-3 text-sm font-semibold text-[#315C50] transition hover:bg-white">Take your first step <FiArrowUpRight size={16} /></Link></div>
       </div>
     </section>
   );

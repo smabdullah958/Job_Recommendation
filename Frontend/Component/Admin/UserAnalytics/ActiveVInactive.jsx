@@ -12,7 +12,7 @@ import {
 } from "recharts";
 
 const ACTIVE_INACTIVE_COLORS = {
-  Active: "#2563eb",
+  Active: "#315c50",
   Inactive: "#94a3b8",
 };
 

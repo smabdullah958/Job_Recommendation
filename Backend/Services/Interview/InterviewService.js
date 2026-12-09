@@ -61,6 +61,7 @@ let InterviewService = async (input, sessionId) => {
     console.log("internal error questoins is not generated", err);
     throw new Error(
       "The AI service is temporarily unavailable. Please try again later.",
+      { cause: err },
     );
   }
 };

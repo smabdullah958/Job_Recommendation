@@ -1,37 +1,19 @@
 "use client";
 import Link from "next/link";
 import { useSelector } from "react-redux";
+import { FiArrowUpRight } from "react-icons/fi";
+
 const CTA = () => {
-  //get role from a global slcei
-  let { Role: role } = useSelector((state) => state.GlobalSlice);
-
-  //signup role
-  let { Role } = useSelector((state) => state.SignUpSlice);
-
-  //login role
-  let { UserRole } = useSelector((state) => state.LogInSlice);
-
-  let IsRole = Role === "User" || UserRole === "User" || role === "User";
+  const { Role: role } = useSelector((state) => state.GlobalSlice);
+  const { Role } = useSelector((state) => state.SignUpSlice);
+  const { UserRole } = useSelector((state) => state.LogInSlice);
+  const IsRole = Role === "User" || UserRole === "User" || role === "User";
 
   return (
-    <section className="py-24 px-6 bg-gradient-to-r from-indigo-500 to-blue-500 text-white text-center relative overflow-hidden">
-      <h3 className="text-4xl md:text-5xl font-bold mb-6 leading-tight">
-        Stop Guessing. Start Getting Hired
-      </h3>
-
-      <p className="text-lg md:text-xl mb-8 text-indigo-100 max-w-2xl mx-auto">
-        Join hundreds of users who are already improving their resumes, cracking
-        interviews, and boosting their careers with AI.
-      </p>
-
-      <div className="flex justify-center gap-4 flex-wrap">
-        <Link
-          href={IsRole ? "/Resume" : "/SignUp"}
-          className="bg-white text-indigo-600 px-8 py-4 rounded-2xl font-semibold 
-          hover:bg-gray-100 transition shadow-xl hover:shadow-2xl shadow-indigo-500 text-lg hover:-translate-y-1 "
-        >
-          Start For Free
-        </Link>
+    <section className="bg-[#FAF9F6] px-5 py-16 sm:px-8 sm:py-24">
+      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[2rem] bg-[#243B32] px-7 py-12 text-center sm:px-12 sm:py-16 lg:px-20 lg:py-20">
+        <div className="absolute -right-20 -top-28 h-80 w-80 rounded-full border border-white/10" /><div className="absolute -right-8 -top-16 h-56 w-56 rounded-full border border-white/10" /><div className="absolute -bottom-40 -left-16 h-80 w-80 rounded-full bg-[#315C50]/60 blur-2xl" />
+        <div className="relative mx-auto max-w-3xl"><p className="mb-4 text-xs font-semibold uppercase tracking-[.2em] text-[#B8CCBA]">Make your next move count</p><h2 className="text-3xl font-semibold leading-tight tracking-[-.04em] text-white sm:text-5xl">Your experience has a next chapter.</h2><p className="mx-auto mt-5 max-w-xl text-base leading-7 text-white/70 sm:text-lg">Take a moment to shape your story, build your confidence, and see what opportunities are waiting.</p><Link href={IsRole ? "/Resume" : "/SignUp"} className="mt-8 inline-flex items-center gap-3 rounded-xl bg-[#FAF9F6] px-6 py-4 text-sm font-semibold text-[#263E34] transition hover:-translate-y-0.5 hover:bg-white">Start for free <FiArrowUpRight size={17} /></Link></div>
       </div>
     </section>
   );

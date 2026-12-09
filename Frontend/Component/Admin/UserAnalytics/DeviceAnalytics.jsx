@@ -12,9 +12,9 @@ import {
 } from "recharts";
 
 const DEVICE_COLORS = {
-  desktop: "#2563eb",
-  mobile: "#10b981",
-  tablet: "#f97316",
+  desktop: "#315c50",
+  mobile: "#78977b",
+  tablet: "#a3875c",
 };
 
 const DeviceAnalytics = () => {

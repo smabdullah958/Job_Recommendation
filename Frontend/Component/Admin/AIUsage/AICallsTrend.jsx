@@ -72,7 +72,7 @@ const AiCallsTrend = () => {
                 type="monotone"
                 dataKey="Total_API_Calls"
                 name="Total API Calls"
-                stroke="#2563eb"
+                stroke="#315c50"
                 strokeWidth={3}
                 dot={{ r: 4 }}
                 activeDot={{ r: 6 }}

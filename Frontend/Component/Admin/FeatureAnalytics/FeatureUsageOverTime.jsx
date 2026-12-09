@@ -84,7 +84,7 @@ const FeatureUsageOverTime = () => {
                 type="monotone"
                 dataKey="Total_Resumes"
                 name="Resume Builder"
-                stroke="#2563eb"
+                stroke="#315c50"
                 strokeWidth={3}
                 dot={{ r: 4 }}
                 activeDot={{ r: 6 }}
@@ -94,7 +94,7 @@ const FeatureUsageOverTime = () => {
                 type="monotone"
                 dataKey="Total_ATS_Scores"
                 name="ATS Analyzer"
-                stroke="#10b981"
+                stroke="#78977b"
                 strokeWidth={3}
                 dot={{ r: 4 }}
                 activeDot={{ r: 6 }}
@@ -104,7 +104,7 @@ const FeatureUsageOverTime = () => {
                 type="monotone"
                 dataKey="Total_Mock_Interviews"
                 name="Mock Interview"
-                stroke="#7c3aed"
+                stroke="#a6b9a4"
                 strokeWidth={3}
                 dot={{ r: 4 }}
                 activeDot={{ r: 6 }}

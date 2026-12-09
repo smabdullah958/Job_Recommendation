@@ -89,7 +89,7 @@ const ResumeAnalyzer = () => {
   };
 
   return (
-    <div className="min-h-screen xl:min-h-auto bg-[#f8fafc] p-4 md:p-10 font-sans">
+    <div className="min-h-screen xl:min-h-auto bg-[#FAF9F6] p-4 md:p-10 font-sans">
       <section className="max-w-7xl mx-auto text-center mb-10">
         <h1 className="text-4xl font-extrabold text-slate-900 my-10 2xl:my-40 xl:text-5xl">
           AI Resume{" "}

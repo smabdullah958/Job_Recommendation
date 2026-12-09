@@ -90,7 +90,7 @@ const AiCallsByFeature = () => {
               <Bar
                 dataKey="usage"
                 name="Feature Usage"
-                fill="#2563eb"
+                fill="#315c50"
                 radius={[6, 6, 0, 0]}
               >
                 <LabelList

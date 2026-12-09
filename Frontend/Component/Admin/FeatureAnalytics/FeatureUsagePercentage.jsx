@@ -41,7 +41,7 @@ const FeatureUsagePercentage = () => {
     0,
   );
 
-  const COLORS = ["#2563eb", "#10b981", "#8b5cf6"];
+  const COLORS = ["#315c50", "#78977b", "#a6b9a4"];
 
   return (
     <div className="rounded-xl border border-slate-100 bg-white p-5 shadow-sm">

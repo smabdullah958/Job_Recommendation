@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { FiCompass, FiFilter, FiSearch, FiTarget } from "react-icons/fi";
+
+const stageIcons = [FiSearch, FiFilter, FiCompass, FiTarget];
 
 const stages = [
   {
@@ -58,7 +61,7 @@ const JobRecommendationLoader = () => {
   return (
     <div className="mx-5 my-6 overflow-hidden rounded-3xl border border-indigo-100 bg-white shadow-lg shadow-indigo-100/50 sm:mx-7">
       {/* HEADER */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-indigo-700 via-indigo-600 to-violet-600 px-6 py-8 text-white sm:px-8">
+      <div className="relative overflow-hidden bg-[#243B32] px-6 py-8 text-white sm:px-8">
         <div className="absolute -right-10 -top-16 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
 
         <div className="absolute -bottom-20 left-1/3 h-40 w-40 rounded-full bg-violet-300/20 blur-2xl" />
@@ -100,6 +103,7 @@ const JobRecommendationLoader = () => {
           {stages.map((stage, index) => {
             const completed = index < activeStage;
             const active = index === activeStage;
+            const StageIcon = stageIcons[index];
 
             return (
               <div key={stage.title} className="flex gap-4">
@@ -120,7 +124,7 @@ const JobRecommendationLoader = () => {
                       <span
                         className={`text-xl ${active ? "animate-pulse" : ""}`}
                       >
-                        {stage.icon}
+                        <StageIcon />
                       </span>
                     )}
                   </div>

@@ -259,6 +259,15 @@ let RecommentedJobsController = async (req, res) => {
 
     const topJobs = scoredJobs.sort((a, b) => b.score - a.score).slice(0, 6);
 
+    // STEP 7: Save final recommendations in Redis
+
+    const CacheStored = await SetJobRecommendationCache(
+      RecommendationCacheKey,
+      topJobs,
+    );
+
+    console.log("Recommendation Cache Stored:", CacheStored);
+
     // await SendGA4WithStatus(
     //   process.env.Client_ID,
     //   "mock_interview",

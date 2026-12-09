@@ -16,7 +16,7 @@ const featureLines = [
   {
     key: "resume_builder",
     name: "Resume Builder",
-    color: "#8b5cf6",
+    color: "#a6b9a4",
   },
   {
     key: "ats_analyzer",
@@ -26,7 +26,7 @@ const featureLines = [
   {
     key: "mock_interview",
     name: "Mock Interview",
-    color: "#10b981",
+    color: "#78977b",
   },
 ];
 

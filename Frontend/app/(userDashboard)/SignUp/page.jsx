@@ -7,7 +7,7 @@ import { ResetSignUpState } from "@/Libraries/Slices/Auth/SignUpSlice";
 // import { DisplayLogout } from "@/Libraries/Slices/Auth/LogInSlice";
 import ButtonLoader from "@/Component/Loader/ButtonLoader";
 import GoogleButton from "@/Component/Buttons/CreateAccountGoogleButton";
-const page = () => {
+const Page = () => {
   let dispatch = useDispatch();
   let router = useRouter();
   let [field, setfield] = useState({
@@ -140,4 +140,4 @@ const page = () => {
     </div>
   );
 };
-export default page;
+export default Page;

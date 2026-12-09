@@ -4,7 +4,7 @@ import { useSelector } from "react-redux";
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from "recharts";
 
 const COLORS = {
-  success: "#10b981",
+  success: "#78977b",
   failure: "#ef4444",
 };
 

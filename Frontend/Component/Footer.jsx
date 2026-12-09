@@ -5,15 +5,14 @@ import { FaGithub, FaLinkedin } from "react-icons/fa";
 const Footer = () => {
   return (
     <div
-      className="bg-[#618cf9] flex flex-col sm:flex-row p-5  justify-around items-center w-full 
-    h-[21vh]  sm:h-[14vh] xl:h-32"
+      className="flex w-full flex-col items-center justify-around gap-5 border-t border-[#EAE9E2] bg-[#F3F4EE] p-6 sm:flex-row sm:gap-0 sm:px-8 sm:py-7"
     >
       {/* Social Icons */}
       <div className="flex gap-x-8">
         <Link href="https://github.com/smabdullah958" target="_blank">
           <FaGithub
             size={40}
-            className="text-white hover:text-black duration-500 transition transform hover:scale-110"
+            className="text-[#526159] transition duration-300 hover:scale-110 hover:text-[#315C50]"
           />
         </Link>
 
@@ -23,13 +22,13 @@ const Footer = () => {
         >
           <FaLinkedin
             size={40}
-            className="text-white hover:text-blue-900 duration-500 transition transform hover:scale-110"
+            className="text-[#526159] transition duration-300 hover:scale-110 hover:text-[#315C50]"
           />
         </Link>
       </div>
       <div>
         {/* Footer Text */}
-        <p className="text-gray-200 mt-5 text-sm">
+        <p className="text-sm text-[#707A73]">
           © {new Date().getFullYear()} Abdullah | All rights reserved
         </p>
       </div>

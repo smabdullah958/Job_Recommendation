@@ -138,7 +138,7 @@ const Page = () => {
             </h2>
 
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              You don't have any notifications yet.
+              You dont have any notifications yet.
             </p>
           </div>
         )}

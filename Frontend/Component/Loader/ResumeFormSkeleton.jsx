@@ -17,7 +17,7 @@ const ResumeBuilderSkeleton = () => {
   );
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] p-4 md:p-8 2xl:p-20 font-sans">
+    <div className="min-h-screen bg-[#FAF9F6] p-4 md:p-8 2xl:p-20 font-sans">
       <div className="max-w-7xl mx-auto">
         
         {/* MAIN PAGE TITLE (AI Resume Builder) */}

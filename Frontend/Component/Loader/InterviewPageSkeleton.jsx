@@ -1,6 +1,6 @@
 const InterviewPageSkeleton = () => {
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex flex-col font-sans animate-pulse">
+    <div className="min-h-screen bg-[#FAF9F6] flex flex-col font-sans animate-pulse">
       {/* HERO SECTION */}
       <section className="max-w-5xl mx-auto w-full px-4 pt-10 pb-6 text-center">
         <div className="h-10 w-2/3 mx-auto bg-gray-200 rounded mb-4"></div>

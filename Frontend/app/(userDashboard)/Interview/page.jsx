@@ -143,7 +143,7 @@ const InterviewPage = () => {
   if (!mounted) return <InterviewSkeleton />;
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex flex-col font-sans">
+    <div className="min-h-screen bg-[#FAF9F6] flex flex-col font-sans">
       {(Role === "User" || UserRole === "User" || role === "User") &&
         (success ||
           Success ||
