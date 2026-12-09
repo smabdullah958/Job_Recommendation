@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useDispatch, useSelector } from "react-redux";
 import { useRouter } from "next/navigation";
@@ -10,8 +11,8 @@ import ButtonLoader from "../Loader/ButtonLoader";
 import LoginWithGoogle from "../Buttons/LoginWithGoogle";
 import toast from "react-hot-toast";
 import { ResetState } from "@/Libraries/Slices/Auth/LogInWithGoogle"; //this si used to reset the state of a login with google
+import { FiX } from "react-icons/fi";
 const LoginForm = ({ HideForm }) => {
-  let [hideErrorMessage, SethideErrorMessage] = useState(false);
   let dispatch = useDispatch();
   let router = useRouter();
 
@@ -62,37 +63,38 @@ const LoginForm = ({ HideForm }) => {
       "This account was created with Google. Please sign in with Google"
     ) {
       toast.error(errorMessage);
-      SethideErrorMessage(true);
     }
   }, [errorMessage]);
 
-  return (
-    <div className="fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center">
-      <div className="bg-blue-50 shadow-2xl rounded-2xl p-8 w-[90vw] sm:w-[400px] border border-amber-200 relative">
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-[#1C2421]/55 p-4 sm:p-6">
+      <div className="relative my-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-3xl border border-[#E7E9E2] bg-[#FAF9F6] p-6 shadow-[0_24px_80px_rgba(16,28,22,.28)] sm:p-8">
         {/* Heading */}
         <div className="flex">
           <button
             onClick={() => {
               HideForm();
               dispatch(ResetLogInState());
-              SethideErrorMessage(false);
               dispatch(ResetState());
             }}
-            className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full bg-blue-100 hover:bg-blue-200 active:scale-95 transition-all duration-200 text-blue-700 font-bold text-lg"
+            aria-label="Close login dialog"
+            className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-[#EAF0E9] text-[#315C50] transition-colors hover:bg-[#DCE7DC]"
           >
-            X
+            <FiX size={19} />
           </button>
-          <h2 className="text-3xl font-bold text-blue-700 text-center mb-2">
+          <h2 className="mb-2 w-full text-center text-2xl font-semibold tracking-tight text-[#1C2421] sm:text-3xl">
             Welcome Back
           </h2>
         </div>
-        <p className="text-center text-gray-400 mb-8 text-sm">
+        <p className="mb-7 text-center text-sm text-[#77817A] sm:mb-8">
           Login to your account
         </p>
 
         {/* Form */}
         <form className="flex flex-col gap-5">
-          {errorMessage && hideErrorMessage === false && (
+          {errorMessage &&
+            errorMessage !==
+              "This account was created with Google. Please sign in with Google" && (
             <p className="text-red-500 text-sm mt-3 text-center">
               {errorMessage}
             </p>
@@ -100,20 +102,20 @@ const LoginForm = ({ HideForm }) => {
 
           {/* Email */}
           <div className="flex flex-col gap-1">
-            <label className="text-sm font-medium text-blue-700">Email</label>
+            <label className="text-sm font-medium text-[#46564D]">Email</label>
             <input
               type="email"
               placeholder="test@gmail.com"
               onChange={FormFunction}
               name="Email"
               value={Field.Email}
-              className="border border-blue-200 rounded-lg px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-200 text-gray-500"
+              className="rounded-xl border border-[#DDE3DA] bg-white px-4 py-3 text-sm text-[#26312B] outline-none transition focus:border-[#315C50] focus:ring-2 focus:ring-[#315C50]/15"
             />
           </div>
 
           {/* Password */}
           <div className="flex flex-col gap-1">
-            <label className="text-sm font-medium text-blue-700">
+            <label className="text-sm font-medium text-[#46564D]">
               Password
             </label>
             <input
@@ -122,7 +124,7 @@ const LoginForm = ({ HideForm }) => {
               value={Field.Password}
               onChange={FormFunction}
               name="Password"
-              className="border border-blue-200 rounded-lg px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-200 text-gray-500"
+              className="rounded-xl border border-[#DDE3DA] bg-white px-4 py-3 text-sm text-[#26312B] outline-none transition focus:border-[#315C50] focus:ring-2 focus:ring-[#315C50]/15"
             />
           </div>
 
@@ -131,10 +133,10 @@ const LoginForm = ({ HideForm }) => {
             type="button"
             disabled={DisableButton}
             onClick={() => LogInFunction(Field)}
-            className={`w-full text-white font-semibold py-3 rounded-lg shadow-md mt-5 transition-all duration-200 ${
+            className={`mt-4 w-full rounded-xl py-3.5 font-semibold text-white shadow-sm transition-all duration-200 ${
               DisableButton
-                ? "bg-blue-200 cursor-not-allowed"
-                : "bg-blue-600 hover:bg-blue-700 active:scale-95"
+                ? "cursor-not-allowed bg-[#A9BBAE]"
+                : "bg-[#315C50] hover:bg-[#25483E] active:scale-[.99]"
             }`}
           >
             {loading ? <ButtonLoader /> : "Login"}
@@ -144,20 +146,21 @@ const LoginForm = ({ HideForm }) => {
         </form>
 
         {/* Signup redirect */}
-        <p className="text-center text-gray-400 text-sm mt-6">
-          Don't have an account?{" "}
+        <p className="mt-6 text-center text-sm text-[#77817A]">
+          Don&apos;t have an account?{" "}
           <Link
             onClick={() => {
               (HideForm(), dispatch(ResetLogInState()));
             }}
             href="/SignUp"
-            className="text-blue-500 hover:text-blue-600 duration-300 transition-all hover:text-[15px]"
+            className="font-semibold text-[#315C50] transition-colors hover:text-[#25483E]"
           >
             Sign Up
           </Link>
         </p>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 

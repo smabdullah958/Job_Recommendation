@@ -2,7 +2,7 @@
 
 import toast from "react-hot-toast";
 import { useSelector, useDispatch } from "react-redux";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 import AnalysisFormSkeleton from "@/Component/Loader/AnalysisFormSkeleton";
 import AnalyzerResult from "@/Features/AnalyzerResult";
@@ -13,6 +13,7 @@ import AnalyzerSkeleton from "@/Component/Loader/AnalyzisResultSkeleton";
 
 import { ResetAnalyzer } from "@/Libraries/Slices/Analyzer/AnalyzerSlice";
 import RemainingAPICalls from "@/Features/RemainingAPICalls";
+import useHydrated from "@/Libraries/useHydrated";
 
 const Page = () => {
   const dispatch = useDispatch();
@@ -32,11 +33,7 @@ const Page = () => {
   const { Role } = useSelector((state) => state.SignUpSlice);
   const { UserRole } = useSelector((state) => state.LogInSlice);
 
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useHydrated();
 
   useEffect(() => {
     if ((success || loading) && scrollRef.current) {

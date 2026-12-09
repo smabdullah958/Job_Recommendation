@@ -1,20 +1,17 @@
-const ResumeBuilderSkeleton = () => {
-  // Helper for input fields (matched to the border and rounded style of the image)
-  const InputSkeleton = () => (
-    <div className="h-10 w-full bg-slate-100 border border-slate-200 animate-pulse rounded-lg mb-4"></div>
-  );
+const InputSkeleton = () => (
+  <div className="mb-4 h-10 w-full animate-pulse rounded-lg border border-slate-200 bg-slate-100" />
+);
 
-  // Helper for card containers (matched to the bg-slate-100 and rounded-2xl of the image)
-  const CardSkeleton = ({ titleWidth = "w-32", children }) => (
-    <div className="bg-slate-50 border border-slate-100 rounded-3xl p-6 mb-6 shadow-sm">
-      {/* Title */}
-      <div className={`${titleWidth} h-6 bg-slate-200 animate-pulse rounded-md mb-6`}></div>
-      {/* White inner container matched to the form */}
-      <div className="bg-white p-5 rounded-2xl border border-slate-100">
-        {children}
-      </div>
+const CardSkeleton = ({ titleWidth = "w-32", children }) => (
+  <div className="mb-6 rounded-3xl border border-slate-100 bg-slate-50 p-6 shadow-sm">
+    <div className={`${titleWidth} mb-6 h-6 animate-pulse rounded-md bg-slate-200`} />
+    <div className="rounded-2xl border border-slate-100 bg-white p-5">
+      {children}
     </div>
-  );
+  </div>
+);
+
+const ResumeBuilderSkeleton = () => {
 
   return (
     <div className="min-h-screen bg-[#FAF9F6] p-4 md:p-8 2xl:p-20 font-sans">

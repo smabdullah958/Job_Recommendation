@@ -28,6 +28,32 @@ const SCORE_WEIGHTS = {
   resumeClarity: 5,
 };
 
+const Card = ({ children, className = "" }) => (
+  <section
+    className={`rounded-[2.5rem] border border-slate-100 bg-white p-6 shadow-xl shadow-slate-200/30 md:p-8 ${className}`}
+  >
+    {children}
+  </section>
+);
+
+const SectionHeading = ({ icon: Icon, title, subtitle }) => (
+  <div className="mb-7 flex items-center gap-4">
+    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+      <Icon size={22} />
+    </div>
+    <div>
+      <h2 className="text-xl font-black tracking-tight text-slate-800">
+        {title}
+      </h2>
+      {subtitle && (
+        <p className="mt-1 text-xs font-bold uppercase tracking-wider text-slate-400">
+          {subtitle}
+        </p>
+      )}
+    </div>
+  </div>
+);
+
 const AnalyzerResult = () => {
   const { response } = useSelector((state) => state.AnalyzeSlice);
 
@@ -184,34 +210,6 @@ const AnalyzerResult = () => {
   const professionalTitle = asText(result.candidateOverview?.professionalTitle);
   const experienceLevelEvidence = asText(
     result.candidateOverview?.experienceLevelEvidence,
-  );
-
-  const Card = ({ children, className = "" }) => (
-    <section
-      className={`rounded-[2.5rem] border border-slate-100 bg-white p-6 shadow-xl shadow-slate-200/30 md:p-8 ${className}`}
-    >
-      {children}
-    </section>
-  );
-
-  const SectionHeading = ({ icon: Icon, title, subtitle }) => (
-    <div className="mb-7 flex items-center gap-4">
-      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
-        <Icon size={22} />
-      </div>
-
-      <div>
-        <h2 className="text-xl font-black tracking-tight text-slate-800">
-          {title}
-        </h2>
-
-        {subtitle && (
-          <p className="mt-1 text-xs font-bold uppercase tracking-wider text-slate-400">
-            {subtitle}
-          </p>
-        )}
-      </div>
-    </div>
   );
 
   const renderTextList = (items, emptyMessage, className = "") => {

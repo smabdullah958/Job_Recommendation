@@ -1,13 +1,14 @@
 "use client";
 import LogIn from "@/Component/Buttons/LoginButton";
 import LogOut from "@/Component/Buttons/LogoutButton";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { IoNotificationsOutline } from "react-icons/io5";
 
 import GetUnreadNotification from "@/Libraries/Thuncks/Notification/UnreadNotification";
 
 import Link from "next/link";
+import useHydrated from "@/Libraries/useHydrated";
 const HeaderWrapper = () => {
   let dispatch = useDispatch();
 
@@ -20,11 +21,7 @@ const HeaderWrapper = () => {
   let IsLoggedIn = useSelector((state) => state.GlobalSlice.Role); //get role from a checklogin
   let UserRole = useSelector((state) => state.LogInSlice.UserRole);
 
-  const [isClient, setIsClient] = useState(false);
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
+  const isClient = useHydrated();
 
   useEffect(() => {
     dispatch(GetUnreadNotification());

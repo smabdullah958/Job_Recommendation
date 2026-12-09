@@ -126,8 +126,6 @@ const InterviewThunck = createAsyncThunk(
         response: accumulatedResponse,
       };
     } catch (err) {
-      console.log("Interview thunk error:", err);
-
       if (analytics) {
         logEvent(analytics, "api_call", {
           feature: "mock_interview",

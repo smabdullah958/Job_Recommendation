@@ -182,7 +182,7 @@ const JobRecommendationLoader = () => {
         {/* FOOTER */}
         <div className="mt-5 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4">
           <p className="text-center text-xs font-semibold leading-6 text-indigo-700">
-            We're carefully evaluating opportunities to help you discover jobs
+            We&apos;re carefully evaluating opportunities to help you discover jobs
             that align with your career profile.
           </p>
         </div>

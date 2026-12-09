@@ -30,7 +30,7 @@ const Page = () => {
       // dispatch(DisplayLogout()); //to show the logout button
     }
     dispatch(ResetSignUpState());
-  }, [success]);
+  }, [success, dispatch, router]);
 
   let FieldFunction = (e) => {
     setfield((prev) => ({
@@ -57,8 +57,8 @@ const Page = () => {
 
   useEffect(() => {
     dispatch(ResetSignUpState()); // clears Redux errorMessage
-    SetCheckPassword(""); // clears local password error
-  }, []); // runs once when page is opens
+    // SetCheckPassword(" "); // clears local password error
+  }, [dispatch]); // runs once when page is opens
   return (
     <div className="min-h-screen bg-blue-50 flex items-center justify-center">
       <div className="bg-white w-full max-w-md rounded-2xl shadow-lg p-8">

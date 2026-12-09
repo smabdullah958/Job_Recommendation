@@ -57,7 +57,7 @@ const LogoutButton = () => {
       dispatch(GetUnreadNotification()); //clear the unread message count
       dispatch(resetRecommendations()); //reset the job recommendation
     }
-  }, [success]);
+  }, [success, dispatch, router]);
 
   let LogOutFunction = async (Data) => {
     await dispatch(LogOutThunck(Data));

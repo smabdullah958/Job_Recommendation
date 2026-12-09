@@ -11,6 +11,7 @@ import { useSelector, useDispatch } from "react-redux";
 
 //remaining api calls per day
 import RemainingAPICalls from "@/Features/RemainingAPICalls";
+import useHydrated from "@/Libraries/useHydrated";
 import { useParams } from "next/navigation";
 
 //classical cv
@@ -88,11 +89,7 @@ const Page = () => {
   }, [errorMessage]);
 
   //show the resume sekeleton when move to a remuse section
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useHydrated();
 
   if (!mounted) {
     return <ResumeFormSkeleton />;

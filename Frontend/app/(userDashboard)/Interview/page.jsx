@@ -1,13 +1,22 @@
 "use client";
 
 import toast from "react-hot-toast";
-import { useState, useEffect } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import InterviewThunck from "@/Libraries/Thuncks/Interview/InterviewThunck";
 import InterviewSkeleton from "@/Component/Loader/InterviewPageSkeleton";
 import { ResetInterviewState } from "@/Libraries/Slices/Interview/InterviewSlice";
 
 import RemainingAPICalls from "@/Features/RemainingAPICalls";
+import useHydrated from "@/Libraries/useHydrated";
+
+const INITIAL_MESSAGES = [
+  {
+    role: "ai",
+    content:
+      "Welcome! What is your profession or field? (e.g., Software Engineer, Doctor, Digital Marketer, Teacher, Accountant, Lawyer, Data Scientist, etc.)",
+  },
+];
 
 const InterviewPage = () => {
   let { loading, response, success, errorMessage } = useSelector(
@@ -36,52 +45,21 @@ const InterviewPage = () => {
 
   const [input, setInput] = useState("");
 
-  // Chat messages
-  const [messages, setMessages] = useState([
-    {
-      role: "ai",
-      content:
-        "Welcome! What is your profession or field? (e.g., Software Engineer, Doctor, Digital Marketer, Teacher, Accountant, Lawyer, Data Scientist, etc.)",
-    },
-  ]);
+  // Keep user turns locally; derive the streaming assistant text from Redux.
+  const [conversation, setConversation] = useState(INITIAL_MESSAGES);
+  const messages = useMemo(() => {
+    const lastIndex = conversation.length - 1;
+    if (!response || conversation[lastIndex]?.role !== "ai") return conversation;
+
+    return conversation.map((message, index) =>
+      index === lastIndex ? { ...message, content: response } : message,
+    );
+  }, [conversation, response]);
 
   // Reset states when the page loads
   useEffect(() => {
     dispatch(ResetInterviewState());
-
-    setInput("");
-
-    setMessages([
-      {
-        role: "ai",
-        content:
-          "Welcome! What is your profession or field? (e.g., Software Engineer, Doctor, Digital Marketer, Teacher, Accountant, Lawyer, Data Scientist, etc.)",
-      },
-    ]);
   }, [dispatch]);
-
-  // IMPORTANT:
-  // Update the existing AI message whenever a new streaming chunk
-  // arrives in Redux. Do not wait for success.
-  useEffect(() => {
-    if (!response) return;
-
-    setMessages((prev) => {
-      const lastMessage = prev[prev.length - 1];
-
-      // Update the current AI placeholder with the accumulated response
-      if (lastMessage?.role === "ai") {
-        return prev.map((message, index) =>
-          index === prev.length - 1
-            ? { ...message, content: response }
-            : message,
-        );
-      }
-
-      // Fallback: add an AI message if no placeholder exists
-      return [...prev, { role: "ai", content: response }];
-    });
-  }, [response]);
 
   // Handle sending a message
   const InterviewFunction = async (e) => {
@@ -94,22 +72,34 @@ const InterviewPage = () => {
     const currentInput = input.trim();
 
     // Add the user's message and an empty AI message immediately
-    setMessages((prev) => [
-      ...prev,
-      {
-        role: "user",
-        content: currentInput,
-      },
-      {
-        role: "ai",
-        content: "",
-      },
-    ]);
+    setConversation((prev) => {
+      const lastIndex = prev.length - 1;
+      const finalized =
+        prev[lastIndex]?.role === "ai" && response
+          ? prev.map((message, index) =>
+              index === lastIndex ? { ...message, content: response } : message,
+            )
+          : prev;
+
+      return [
+        ...finalized,
+        { role: "user", content: currentInput },
+        { role: "ai", content: "" },
+      ];
+    });
 
     setInput("");
 
     // Call backend streaming API
-    await dispatch(InterviewThunck({ Input: currentInput }));
+    const result = await dispatch(InterviewThunck({ Input: currentInput }));
+    if (InterviewThunck.rejected.match(result)) {
+      setConversation((prev) => {
+        const lastMessage = prev[prev.length - 1];
+        return lastMessage?.role === "ai" && !lastMessage.content
+          ? prev.slice(0, -1)
+          : prev;
+      });
+    }
   };
 
   // Handle backend errors
@@ -118,27 +108,10 @@ const InterviewPage = () => {
 
     toast.error(errorMessage);
 
-    // Remove the empty AI placeholder if the stream failed
-    // before receiving any response.
-    setMessages((prev) => {
-      const lastMessage = prev[prev.length - 1];
-
-      if (lastMessage?.role === "ai" && !lastMessage.content) {
-        return prev.slice(0, -1);
-      }
-
-      return prev;
-    });
-
     dispatch(ResetInterviewState());
   }, [errorMessage, dispatch]);
 
-  // Show chatbot loader when opening the interview section
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useHydrated();
 
   if (!mounted) return <InterviewSkeleton />;
 

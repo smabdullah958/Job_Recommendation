@@ -1,13 +1,10 @@
 "use client";
 
-const ResumeSkeleton = () => {
-  // Helper for repetitive lines
-  const SkeletonLine = ({ width = "w-full", height = "h-3" }) => (
-    <div
-      className={`${height} ${width} bg-gray-200 rounded animate-pulse mb-2`}
-    ></div>
-  );
+const SkeletonLine = ({ width = "w-full", height = "h-3" }) => (
+  <div className={`${height} ${width} mb-2 animate-pulse rounded bg-gray-200`} />
+);
 
+const ResumeSkeleton = () => {
   return (
     <div className="bg-white p-10 w-full max-w-[210mm] min-h-[297mm] mx-auto rounded-xl border border-gray-100 shadow-sm">
       {/* HEADER SKELETON */}

@@ -11,7 +11,7 @@ import { useParams } from "next/navigation";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ResumeSchema } from "@/Libraries/ZodSchema";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 
 import { ResetResume } from "@/Libraries/Slices/Resume/ResumeSlice";
 
@@ -32,7 +32,6 @@ const ResumeForm = ({ onDataChange }) => {
   const {
     register,
     control,
-    watch,
     handleSubmit,
     setValue,
     formState: { errors },
@@ -81,7 +80,8 @@ const ResumeForm = ({ onDataChange }) => {
       ],
     },
   });
-  const summaryCharacter = watch("Summary");
+  const summaryCharacter = useWatch({ control, name: "Summary" });
+  const experienceValues = useWatch({ control, name: "Experience" });
 
   // formvalue has all the data of a form (latest data)
   const formValues = useWatch({
@@ -142,19 +142,15 @@ const ResumeForm = ({ onDataChange }) => {
     name: "Projects",
   });
 
-  const aiFieldArraysRef = useRef({ Projects: [], Experience: [] });
-  aiFieldArraysRef.current = {
-    Projects: projectFields,
-    Experience: experienceFields,
-  };
-
   const applyGeneratedArrayField = (
     collection,
     fieldId,
     fieldName,
     generatedContent,
   ) => {
-    const currentIndex = aiFieldArraysRef.current[collection].findIndex(
+    const fieldArray =
+      collection === "Projects" ? projectFields : experienceFields;
+    const currentIndex = fieldArray.findIndex(
       (field) => field.id === fieldId,
     );
 
@@ -234,7 +230,7 @@ const ResumeForm = ({ onDataChange }) => {
     if (success) {
       dispatch(ResetResume());
     }
-  }, [formValues]);
+  }, [success, dispatch]);
 
   //signup role
   let { Role } = useSelector((state) => state.SignUpSlice);
@@ -603,7 +599,7 @@ const ResumeForm = ({ onDataChange }) => {
                   type="date"
                   //state date must be smaller thana ending date
                   max={
-                    watch(`Experience.${index}.EndDate`) ||
+                    experienceValues?.[index]?.EndDate ||
                     new Date().toISOString().split("T")[0]
                   }
                   {...register(`Experience.${index}.StartDate`)}

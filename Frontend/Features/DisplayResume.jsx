@@ -3,6 +3,12 @@
 import Link from "next/link";
 import { useSelector } from "react-redux";
 
+const SectionHeading = ({ children }) => (
+  <h2 className="mb-2 border-b-2 border-black pb-1 text-[13px] font-bold uppercase tracking-wide text-black">
+    {children}
+  </h2>
+);
+
 const DisplayResume = () => {
   const { response } = useSelector((state) => state.ResumeSlice);
 
@@ -48,12 +54,6 @@ const DisplayResume = () => {
       <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z" />
       <circle cx="12" cy="10" r="3" />
     </svg>
-  );
-
-  const SectionHeading = ({ children }) => (
-    <h2 className="text-[13px] font-bold uppercase border-b-2 border-black pb-1 mb-2 text-black tracking-wide">
-      {children}
-    </h2>
   );
 
   return (
