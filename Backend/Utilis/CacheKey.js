@@ -22,4 +22,31 @@ const GenerateScrapperCacheKey = (Role) => {
   return `jobs:scraped:v1:${encodeURIComponent(jobRole)}`;
 };
 
-module.exports = { GenerateResumeAnalysisCacheKey, GenerateScrapperCacheKey };
+const crypto = require("crypto");
+
+const GenerateJobRecommendationCacheKey = ({
+  Role,
+  Experience,
+  Skills,
+  Education,
+  JobsHash,
+}) => {
+  const CacheData = JSON.stringify({
+    version: "v1",
+    role: Role.trim().toLowerCase().replace(/\s+/g, " "),
+    experience: Experience.trim().toLowerCase().replace(/\s+/g, " "),
+    skills: Skills,
+    education: Education,
+    jobsHash: JobsHash,
+  });
+
+  const Hash = crypto.createHash("sha256").update(CacheData).digest("hex");
+
+  return `job-recommendations:v1:${Hash}`;
+};
+
+module.exports = {
+  GenerateResumeAnalysisCacheKey,
+  GenerateScrapperCacheKey,
+  GenerateJobRecommendationCacheKey,
+};

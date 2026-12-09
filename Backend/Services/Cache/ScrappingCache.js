@@ -17,7 +17,7 @@ const SetScrapperCache = async (CacheKey, { indeedJobs, linkedInJobs }) => {
       CacheKey,
       JSON.stringify({ indeedJobs, linkedInJobs }),
       {
-        EX: 12 * 60 * 60,
+        EX: 6 * 60 * 60,
       },
     );
 

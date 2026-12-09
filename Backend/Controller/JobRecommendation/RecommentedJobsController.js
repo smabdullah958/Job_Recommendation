@@ -1,7 +1,7 @@
 let LinkedInProvider = require("../../Services/JobRecommendation/linkedinProvider");
 let IndeedProvider = require("../../Services/JobRecommendation/indeedProvider");
 
-const SendGA4WithStatus = require("../../Utilis/SendGA4WithStatus");
+// const SendGA4WithStatus = require("../../Utilis/SendGA4WithStatus");
 
 const {
   normalizeLinkedInJob,
@@ -16,12 +16,22 @@ let RemoveDuplicateJobs = require("../../Services/JobRecommendation/RemoveDuplic
 
 let { IndeedJobLLm, LinkedInJobLLM } = require("../../Config/GroqConfigure");
 
-let { GenerateScrapperCacheKey } = require("../../Utilis/CacheKey");
+let {
+  GenerateScrapperCacheKey,
+  GenerateJobRecommendationCacheKey,
+} = require("../../Utilis/CacheKey");
 
 let {
   GetScrapperCache,
   SetScrapperCache,
 } = require("../../Services/Cache/ScrappingCache");
+
+let GenerateJobsHash = require("../../Utilis/JobHash");
+
+const {
+  GetJobRecommendationCache,
+  SetJobRecommendationCache,
+} = require("../../Services/Cache/RecommendationCache");
 
 let RecommentedJobsController = async (req, res) => {
   const totalStart = Date.now();
@@ -80,6 +90,37 @@ let RecommentedJobsController = async (req, res) => {
     console.log("LinkedIn jobs:", linkedInJobs.length);
 
     const normalizationStart = Date.now();
+
+    const JobsHash = GenerateJobsHash(indeedJobs, linkedInJobs);
+
+    const RecommendationCacheKey = GenerateJobRecommendationCacheKey({
+      Role,
+      Experience,
+      Skills,
+      Education,
+      JobsHash,
+    });
+
+    const CachedRecommendations = await GetJobRecommendationCache(
+      RecommendationCacheKey,
+    );
+
+    if (Array.isArray(CachedRecommendations)) {
+      console.log("Recommendation Cache HIT");
+
+      console.log(
+        "Total request duration:",
+        ((Date.now() - totalStart) / 1000).toFixed(2),
+        "seconds",
+      );
+
+      return res.status(200).json({
+        jobs: CachedRecommendations,
+        remainingCalls: req.remainingCalls,
+      });
+    }
+
+    console.log("Recommendation Cache MISS");
 
     const normalizedLinkedInJobs = linkedInJobs.map(normalizeLinkedInJob);
     const normalizedIndeedJobs = indeedJobs.map(normalizeIndeedJob);
