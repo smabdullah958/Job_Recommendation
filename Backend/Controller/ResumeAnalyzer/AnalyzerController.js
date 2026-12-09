@@ -5,12 +5,12 @@ const SendGA4WithStatus = require("../../Utilis/SendGA4WithStatus");
 
 let GenerateResumeHash = require("../../Utilis/ResumeHash");
 
-let GenerateResumeAnalysisCacheKey = require("../../Utilis/CacheKey");
+let { GenerateResumeAnalysisCacheKey } = require("../../Utilis/CacheKey");
 
 const {
   GetResumeAnalysisCache,
   SetResumeAnalysisCache,
-} = require("../../Services/Cache/Cache");
+} = require("../../Services/Cache/ResumeAnalysisCache");
 
 let AnalyzerController = async (req, res) => {
   try {

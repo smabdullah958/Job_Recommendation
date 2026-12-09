@@ -1,4 +1,3 @@
-
 const GenerateResumeAnalysisCacheKey = ({
   UserId,
   Role,
@@ -18,4 +17,9 @@ const GenerateResumeAnalysisCacheKey = ({
   ].join(":");
 };
 
-module.exports = GenerateResumeAnalysisCacheKey;
+const GenerateScrapperCacheKey = (Role) => {
+  let jobRole = Role.trim().toLowerCase().replace(/\s+/g, " ");
+  return `jobs:scraped:v1:${encodeURIComponent(jobRole)}`;
+};
+
+module.exports = { GenerateResumeAnalysisCacheKey, GenerateScrapperCacheKey };

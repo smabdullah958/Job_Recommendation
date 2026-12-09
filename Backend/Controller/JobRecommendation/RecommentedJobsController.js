@@ -16,6 +16,13 @@ let RemoveDuplicateJobs = require("../../Services/JobRecommendation/RemoveDuplic
 
 let { IndeedJobLLm, LinkedInJobLLM } = require("../../Config/GroqConfigure");
 
+let { GenerateScrapperCacheKey } = require("../../Utilis/CacheKey");
+
+let {
+  GetScrapperCache,
+  SetScrapperCache,
+} = require("../../Services/Cache/ScrappingCache");
+
 let RecommentedJobsController = async (req, res) => {
   const totalStart = Date.now();
 
@@ -34,10 +41,34 @@ let RecommentedJobsController = async (req, res) => {
     // STEP 1: Scrape jobs
     const scrapingStart = Date.now();
 
-    const [indeedJobs, linkedInJobs] = await Promise.all([
-      IndeedProvider(Role),
-      LinkedInProvider(Role),
-    ]);
+    const CacheKey = GenerateScrapperCacheKey(Role);
+
+    const CachedScrapper = await GetScrapperCache(CacheKey);
+
+    let indeedJobs;
+    let linkedInJobs;
+
+    if (
+      CachedScrapper &&
+      Array.isArray(CachedScrapper.indeedJobs) &&
+      Array.isArray(CachedScrapper.linkedInJobs)
+    ) {
+      console.log("Scraped Jobs Cache HIT");
+
+      indeedJobs = CachedScrapper.indeedJobs;
+      linkedInJobs = CachedScrapper.linkedInJobs;
+    } else {
+      console.log("Scraped Jobs Cache MISS");
+
+      [indeedJobs, linkedInJobs] = await Promise.all([
+        IndeedProvider(Role),
+        LinkedInProvider(Role),
+      ]);
+      await SetScrapperCache(CacheKey, {
+        indeedJobs,
+        linkedInJobs,
+      });
+    }
 
     console.log(
       "Scraping duration:",
