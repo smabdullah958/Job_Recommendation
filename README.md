@@ -2,11 +2,14 @@
 
 AI Career Assistant helps job seekers build resumes, understand how their experience fits a target role, and practice interviews. It combines a resume builder with live previews and PDF downloads, AI-powered resume analysis, and a conversational mock interviewer. Administrator dashboards track user activity, feature adoption, and API usage.
 
+It also includes **AI job recommendations**: it collects listings from LinkedIn and Indeed, compares each listing with a candidate profile, and ranks the best matches.
+
 The application has a Next.js frontend and a separate Express API backed by MongoDB. Groq powers analysis and interviews through LangChain; Firebase and Google Analytics support notifications and reporting.
 
 ## Contents
 
 - [Features](#features)
+- [Job recommendations](#job-recommendations)
 - [Technology stack](#technology-stack)
 - [Architecture and structure](#architecture-and-structure)
 - [Setup](#setup)
@@ -92,6 +95,32 @@ No job description is supplied. The score evaluates resume evidence for a genera
 
 ![Resume analysis results](ScreenShot/resumeAnalyzer4.png)
 
+### Job recommendations
+
+From the resume analysis area, an authenticated user can request jobs for a role using their experience, skills, and education.These are fetch from a resume content. The backend requires all four fields and applies the same daily allowance as other career tools (10 requests per user per Pakistan calendar day; one credit is consumed per request).
+
+The recommendation flow is:
+
+1. The API checks Redis for recently scraped listings for the requested role. On a cache miss, it calls two Apify actors in parallel: `curious_coder/linkedin-jobs-scraper` and `deltaspider/indeed-scraper`. Each provider requests up to seven listings, using its configured default location and recent-posting window.
+2. It normalizes source-specific fields into a common job format, removes duplicate listings within each source, and trims descriptions before scoring.
+3. Groq scores jobs in batches of up to seven against candidate skills (40%), relevant experience (40%), and education (20%). Indeed and LinkedIn jobs use separate configured Groq clients. Results must contain a valid 0–100 score for every job.
+4. The API combines both sources, sorts by score, and returns up to six jobs. The interface shows match percentage, source, title, company, location, salary when available, experience, seniority, posting date, description, and an external application link. Users can filter results by source.
+
+Redis stores the raw scraped listings and the final ranked recommendations separately. **Both job caches expire after six hours (21,600 seconds).** Scraped listings are keyed by normalized role; recommendation entries also account for experience, skills, education, and a hash of the fetched job set. Redis is connected during backend startup, so a working `REDIS_URL` is required. The cache reduces repeat scraping and scoring; it does not guarantee that external listings remain active or that the model's match score predicts hiring outcomes.
+
+The endpoint is `POST /ResumeAnalyzer/RecommentedJobs` (spelling preserved from the implementation). It requires the `token` session cookie and a JSON body such as:
+
+```json
+{
+  "role": "Frontend Developer",
+  "experience": "3 years",
+  "skills": "React, JavaScript, CSS",
+  "education": "BS Computer Science"
+}
+```
+
+The success response contains `jobs` and `remainingCalls`. The frontend dispatches the request with credentials and updates the remaining-credit display. There is no dedicated job-results screenshot in `ScreenShot/` yet; the existing analyzer screenshots above are the latest available feature screens.
+
 ### Mock interviews
 
 - Text conversations with an AI interviewer.
@@ -173,27 +202,30 @@ Versions describe package manifests, not a claim that every dependency has been 
 | Database                | MongoDB with Mongoose **9**                                                                                  |
 | Authentication          | bcrypt, JSON Web Tokens, browser Google OAuth integration                                                    |
 | AI                      | Groq through `@langchain/groq`, LangChain Core/Community; configured model `openai/gpt-oss-120b`             |
+| Job sourcing and cache   | Apify actors for LinkedIn and Indeed; Redis for scraped jobs and scored recommendations                      |
 | PDF input               | Multer memory storage, `pdf-parse`                                                                           |
 | Reporting/notifications | Firebase browser/Admin SDKs, FCM integration, GA4 Measurement Protocol, Google Analytics Data API, node-cron |
-| Development             | npm lockfiles, nodemon, ESLint **9**, Next.js ESLint rules, PostCSS                                          |
+| Development and CI      | npm lockfiles, nodemon, ESLint **9**, GitHub Actions lint/build workflow, Docker Compose                       |
 
 ## Architecture and structure
 
-The browser renders Next.js pages and dispatches Redux thunks that call Express through Axios with credentials enabled. Express verifies session cookies and checks credits before career-tool controllers run. Controllers use MongoDB models, Groq/LangChain services, or analytics services as needed.
+The browser renders Next.js pages and dispatches Redux thunks that call Express through Axios with credentials enabled. Express verifies session cookies and checks credits before career-tool controllers run. Controllers use MongoDB models, Groq/LangChain services, Redis caches, Apify job providers, or analytics services as needed. Redis is a required backend dependency at startup.
 
 Resume preview/PDF export runs in the browser. Uploaded PDFs are parsed on the backend, and extracted resume text is sent to Groq. Interview messages also reach Groq. Browser Firebase events and backend GA4 events feed analytics reports. Cron jobs inside the API process create report notifications and attempt push delivery.
+
+Redis also caches resume analysis results for 40 minutes. The job scraping and recommendation caches each use a six-hour expiration.
 
 ```text
 AI-Career-Assistant/
 |-- Backend/
 |   |-- Server.js             # API mounts, database and cron startup
-|   |-- Config/               # MongoDB, Groq, Firebase Admin, Multer
+|   |-- Config/               # MongoDB, Groq, Redis, Apify, Firebase Admin, Multer
 |   |-- Controller/           # Auth, tools, analytics, notifications
 |   |-- MiddleWare/           # JWT, admin roles, ownership, credits
 |   |-- Model/                # Users, usage, notifications, FCM registrations
 |   |-- Prompts/              # Analyzer and interviewer instructions
 |   |-- Routes/               # Express routers
-|   |-- Services/             # AI, PDF parsing, analytics, push
+|   |-- Services/             # AI, job recommendations, caches, PDF parsing, analytics, push
 |   |-- Utilis/               # Credits, GA4 events, notifications, cron
 |   |-- Validator/            # Resume request validation
 |   `-- package.json
@@ -221,6 +253,8 @@ Spellings such as `MiddleWare`, `Utilis`, and `Libraries/Thuncks` match the sour
 - Node.js **22.x** and npm.
 - MongoDB, locally or through a connection URI.
 - A Groq key with access to the configured model for AI features.
+- A Redis-compatible service and `REDIS_URL`; the backend connects to Redis before it starts listening.
+- Two Apify API tokens for the LinkedIn and Indeed job-scraper actors.
 - Firebase project, web app configuration, and Firebase Admin service-account JSON. Admin initialization runs during backend startup, even for local authentication.
 - Google Analytics service-account credentials and a GA4 property. Reporting clients load during backend startup, so their configuration cannot simply be omitted.
 - A Google OAuth web client for Google account buttons.
@@ -243,7 +277,7 @@ Both applications include npm lockfiles. `Backend/.npmrc` sets `legacy-peer-deps
 
 ### Configure
 
-Create `Backend/.env` and `Frontend/.env.local` using the variables below. No environment example files are supplied. Names are case-sensitive, including `PortNo`, `connection`, `Frontend`, and `PropertyID`.
+Create `Backend/.env` and `Frontend/.env` using the variables below. The repository's frontend dotenv file is named `.env`; `.env.local` is also supported by Next.js if you prefer it locally. No environment example files are supplied. Names are case-sensitive, including `PortNo`, `connection`, `Frontend`, and `PropertyID`.
 
 Set `Frontend` to the frontend origin and `NEXT_PUBLIC_BackendURL` to the API base URL. Examples use ports 3000 and 5000; the API has no fallback port.
 
@@ -280,7 +314,14 @@ PortNo=5000
 connection=Your_Mongodb_connection
 SecretKey=REPLACE_WITH_A_LONG_RANDOM_SECRET
 Frontend=http://localhost:3000
-Groq_API=YOUR_GROQ_API_KEY
+Groq_First_API=YOUR_GROQ_API_KEY_IF_USED
+Groq_Second_API=YOUR_GROQ_API_KEY_FOR_INTERVIEWS
+Groq_Third_API=YOUR_GROQ_API_KEY_FOR_RESUME_ANALYSIS
+Groq_Fourth_API=YOUR_GROQ_API_KEY_FOR_INDEED_JOB_SCORING
+Groq_Fifth_API=YOUR_GROQ_API_KEY_FOR_LINKEDIN_JOB_SCORING
+APIFY_First_API_KEY=YOUR_APIFY_LINKEDIN_TOKEN
+APIFY_Second_API_KEY=YOUR_APIFY_INDEED_TOKEN
+REDIS_URL=redis://localhost:6379
 FIREBASE_SERVICE_ACCOUNT=YOUR_COMPLETE_SERVICE_ACCOUNT_JSON_ON_ONE_LINE
 GOOGLE_CLIENT_EMAIL=YOUR_ANALYTICS_SERVICE_ACCOUNT_EMAIL
 GOOGLE_PRIVATE_KEY="YOUR_ANALYTICS_PRIVATE_KEY_WITH_ESCAPED_NEWLINES"
@@ -296,7 +337,14 @@ Client_ID=YOUR_GA4_CLIENT_ID
 | `connection`               | Required MongoDB URI.                                                                                                      |
 | `SecretKey`                | Required JWT signing/verification secret.                                                                                  |
 | `Frontend`                 | Required allowed CORS origin; also builds report URLs.                                                                     |
-| `Groq_API`                 | Required for analyzer and interview model calls.                                                                           |
+| `Groq_First_API`           | Present in the environment file but not referenced by the current backend code.                                            |
+| `Groq_Second_API`          | Groq key for mock interview calls.                                                                                         |
+| `Groq_Third_API`           | Groq key for resume analysis calls.                                                                                         |
+| `Groq_Fourth_API`          | Groq key used to score Indeed listings.                                                                                     |
+| `Groq_Fifth_API`           | Groq key used to score LinkedIn listings.                                                                                   |
+| `APIFY_First_API_KEY`      | Apify token for the LinkedIn jobs actor.                                                                                    |
+| `APIFY_Second_API_KEY`     | Apify token for the Indeed jobs actor.                                                                                      |
+| `REDIS_URL`                | Required Redis connection URL; backend startup connects to Redis, and job caches use a six-hour TTL.                       |
 | `FIREBASE_SERVICE_ACCOUNT` | Required at startup; replace the placeholder with the complete JSON credential object on one line, parsed by `JSON.parse`. |
 | `GOOGLE_CLIENT_EMAIL`      | Analytics service-account email; reporting clients load at startup.                                                        |
 | `GOOGLE_PRIVATE_KEY`       | Analytics private key; literal `\n` sequences are converted into newlines during module loading.                           |
@@ -307,20 +355,20 @@ Client_ID=YOUR_GA4_CLIENT_ID
 
 GA4 submission failures are logged and swallowed, but missing or invalid reporting configuration can prevent startup or reports. Analytics is integrated into feature flows rather than exposed as an optional module.
 
-### Frontend: `Frontend/.env.local`
+### Frontend: `Frontend/.env`
 
-```dotenv
-NEXT_PUBLIC_BackendURL=http://localhost:5000
-NEXT_PUBLIC_GOOGLE_CLIENT_ID=YOUR_GOOGLE_OAUTH_WEB_CLIENT_ID
-NEXT_PUBLIC_FIREBASE_API_KEY=YOUR_FIREBASE_WEB_API_KEY
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=YOUR_FIREBASE_AUTH_DOMAIN
-NEXT_PUBLIC_FIREBASE_PROJECT_ID=YOUR_FIREBASE_PROJECT_ID
-NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=YOUR_FIREBASE_STORAGE_BUCKET
-NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=YOUR_FIREBASE_MESSAGING_SENDER_ID
-NEXT_PUBLIC_FIREBASE_APP_ID=YOUR_FIREBASE_WEB_APP_ID
-NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID=YOUR_FIREBASE_MEASUREMENT_ID
-NEXT_PUBLIC_VAPID=YOUR_FIREBASE_WEB_PUSH_PUBLIC_KEY
-```
+   ```dotenv
+   NEXT_PUBLIC_BackendURL=http://localhost:5000
+   NEXT_PUBLIC_GOOGLE_CLIENT_ID=YOUR_GOOGLE_OAUTH_WEB_CLIENT_ID
+   NEXT_PUBLIC_FIREBASE_API_KEY=YOUR_FIREBASE_WEB_API_KEY
+   NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=YOUR_FIREBASE_AUTH_DOMAIN
+   NEXT_PUBLIC_FIREBASE_PROJECT_ID=YOUR_FIREBASE_PROJECT_ID
+   NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=YOUR_FIREBASE_STORAGE_BUCKET
+   NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=YOUR_FIREBASE_MESSAGING_SENDER_ID
+   NEXT_PUBLIC_FIREBASE_APP_ID=YOUR_FIREBASE_WEB_APP_ID
+   NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID=YOUR_FIREBASE_MEASUREMENT_ID
+   NEXT_PUBLIC_VAPID=YOUR_FIREBASE_WEB_PUSH_PUBLIC_KEY
+   ```
 
 | Variable(s)                                                                                                                                                                                                             | Purpose and requirement                                                                   |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -347,7 +395,7 @@ Run each command from its application directory:
 | `Frontend` | `npm run build` | Next.js production build.                                       |
 | `Frontend` | `npm start`     | Serves the successful production build.                         |
 
-No automated application tests or CI/deployment workflows were found in tracked files. Lint/build success does not verify MongoDB, AI, OAuth, analytics, cookies, or push delivery. Check those separately using configured services. Starting the API also starts its cron jobs at 09:00 every Sunday for weekly reports and 09:00 on the first day of each month for monthly reports, using the server timezone.
+The GitHub Actions workflow runs frontend and backend lint/build jobs. It does not run automated application tests or integration checks. Lint/build success does not verify MongoDB, Redis, Apify, Groq, OAuth, analytics, cookies, or push delivery. Check those separately using configured services. Starting the API also starts its cron jobs at 09:00 every Sunday for weekly reports and 09:00 on the first day of each month for monthly reports, using the server timezone.
 
 Run the checks above against your current checkout. Lint results can change as the code evolves; live service integrations require separate verification.
 
@@ -365,7 +413,54 @@ Credits are allocated when a date's usage record is missing. Daily middleware/se
 
 ## Deployment
 
-No provider-specific deployment manifest, container setup, or automated release workflow is included. Run two separate Node.js services:
+### Run both services in Docker
+
+Docker and the Docker Compose plugin must be installed and running. The repository has separate Dockerfiles for the frontend and backend and a Compose file that builds and starts both application containers. MongoDB and Redis are not included in Compose; point the backend at reachable MongoDB and Redis services. For services running directly on the same Windows host, `host.docker.internal` can be used as the hostname in their connection URLs. Do not use `localhost` for MongoDB or Redis from inside the backend container, because it refers to that container.
+
+1. Create `Backend/.env` from the backend template above. Set `Frontend` to the browser-facing frontend origin (for local use, `http://localhost:3000`), and configure MongoDB, Redis, Groq, Apify, Firebase, and analytics values. Use real credentials only in local environment files; never commit them.
+2. Create `Frontend/.env` using the frontend template above. The `NEXT_PUBLIC_*` values are compiled into the Next.js frontend image, so also make them available to Compose as build arguments. Create a project-root `.env` containing those public values, for example:
+
+```dotenv
+NEXT_PUBLIC_BackendURL=http://localhost:5000
+NEXT_PUBLIC_GOOGLE_CLIENT_ID=YOUR_GOOGLE_OAUTH_WEB_CLIENT_ID
+NEXT_PUBLIC_FIREBASE_API_KEY=YOUR_FIREBASE_WEB_API_KEY
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=YOUR_FIREBASE_AUTH_DOMAIN
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=YOUR_FIREBASE_PROJECT_ID
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=YOUR_FIREBASE_STORAGE_BUCKET
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=YOUR_FIREBASE_MESSAGING_SENDER_ID
+NEXT_PUBLIC_FIREBASE_APP_ID=YOUR_FIREBASE_WEB_APP_ID
+NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID=YOUR_FIREBASE_MEASUREMENT_ID
+NEXT_PUBLIC_VAPID=YOUR_FIREBASE_WEB_PUSH_PUBLIC_KEY
+```
+
+   `NEXT_PUBLIC_BackendURL` must be an address the user's browser can reach. The project-root `.env` here supplies Compose build-time interpolation; `Frontend/.env` supplies the frontend container environment. Keep backend secrets in `Backend/.env` only.
+3. From the repository root, build and start both containers:
+
+   ```bash
+   docker compose config
+   docker compose up --build -d
+   docker compose ps
+   ```
+
+   `docker compose config` helps catch missing Compose interpolation values. When both containers are running, open `http://localhost:3000`; the API is published at `http://localhost:5000`.
+4. Inspect output and stop the services with:
+
+   ```bash
+   docker compose logs -f backend frontend
+   docker compose down
+   ```
+
+Compose restarts the containers unless stopped, but it does not provide MongoDB/Redis services, persistent volumes, a reverse proxy, TLS, or deployment automation. In production, use hosted MongoDB and Redis, set the frontend API URL to the public HTTPS API address at image build time, and configure secure frontend/backend origins and credentials.
+
+The Compose file builds images from `Backend/Dockerfile` and `Frontend/Dockerfile`. The frontend Docker build requires all listed `NEXT_PUBLIC_*` build arguments. The root `.dockerignore` excludes screenshots and the backend and frontend `.dockerignore` files exclude local secrets and generated files from their respective build contexts.
+
+### GitHub Actions
+
+`.github/workflows/ci.yml` runs on pushes to any branch and on pull requests targeting `main`. It has separate Ubuntu jobs for the frontend and backend. Each job uses Node.js 22, installs with `npm ci`, runs `npm run lint`, and runs `npm run build`. Frontend build variables are read from GitHub repository **Variables** named `NEXT_PUBLIC_BackendURL`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`, `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID`, `NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID`, and `NEXT_PUBLIC_VAPID`. Configure these under the repository's Settings → Secrets and variables → Actions → Variables. Despite the workflow job labels, no test suite is run, and this workflow does not build/push Docker images or deploy the application.
+
+### Deploy without Docker
+
+Run two separate Node.js services:
 
 1. Install backend dependencies in `Backend`, provide environment variables/MongoDB access, and run `npm start` under a persistent process manager or hosting service.
 2. Install frontend dependencies in `Frontend`, provide public variables, run `npm run build`, then `npm start`.
