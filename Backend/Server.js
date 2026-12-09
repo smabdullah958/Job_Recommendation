@@ -23,6 +23,7 @@ let FeatureAnalyticsRoute = require("./Routes/FeatureAnalytics"); //to analysis 
 let AIUsageAnalyticsRoutes = require("./Routes/AIUsageAnalyticsRoutes"); //to analyze the ai usage
 let UserWeeklyNotification = require("./Routes/UserWeeklyNotification"); //user weekly notifioncaitno for analtyics
 let UserMonthlyNotification = require("./Routes/UserMonthlyNotification");
+let { ConnectRedis } = require("./Config/redis");
 
 require("./Utilis/NotificationCron"); //now cron job
 
@@ -39,6 +40,16 @@ app.use("/AI", AIUsageAnalyticsRoutes);
 app.use("/UserAnaltics", UserWeeklyNotification);
 app.use("/UserAnalytic", UserMonthlyNotification);
 
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
-});
+const StartServer = async () => {
+  try {
+    await ConnectRedis();
+
+    app.listen(PORT, () => {
+      console.log(`Server is running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error("Server startup error:", error);
+    process.exit(1);
+  }
+};
+StartServer();

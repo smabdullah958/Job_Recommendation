@@ -3,6 +3,15 @@ const chain = require("../../Services/Analyzer/ResumeAnalyzer");
 
 const SendGA4WithStatus = require("../../Utilis/SendGA4WithStatus");
 
+let GenerateResumeHash = require("../../Utilis/ResumeHash");
+
+let GenerateResumeAnalysisCacheKey = require("../../Utilis/CacheKey");
+
+const {
+  GetResumeAnalysisCache,
+  SetResumeAnalysisCache,
+} = require("../../Services/Cache/Cache");
+
 let AnalyzerController = async (req, res) => {
   try {
     let { Experience, Role } = req.body;
@@ -22,12 +31,12 @@ let AnalyzerController = async (req, res) => {
 
     //pdf text extractor
     let {
-      text: TextExtractor,
+      text: ResumeText,
       hasReadableText,
       pageCount,
     } = await PDFTextExtractor(req.file.buffer);
 
-    console.log(TextExtractor, pageCount);
+    console.log(ResumeText, pageCount);
 
     // Validate page count.
     if (pageCount > 5) {
@@ -44,6 +53,40 @@ let AnalyzerController = async (req, res) => {
       });
     }
 
+    const ResumeHash = GenerateResumeHash(ResumeText);
+    const CacheKey = GenerateResumeAnalysisCacheKey({
+      UserId: req.user.UserId,
+      Role,
+      Experience,
+      ResumeHash,
+    });
+
+    const CachedAnalysis = await GetResumeAnalysisCache(CacheKey);
+
+    if (CachedAnalysis) {
+      console.log("Resume analysis cache HIT");
+
+      //send success aclong witha status
+      await SendGA4WithStatus(
+        process.env.Client_ID,
+        "mock_interview",
+        "success",
+        1,
+      );
+
+      res.write(
+        `event: complete\ndata: ${JSON.stringify({
+          message: "all field are present",
+          result: CachedAnalysis,
+          remainingCalls: req.remainingCalls,
+        })}\n\n`,
+      );
+
+      return res.end();
+    }
+
+    console.log("Resume analysis cache MISS");
+
     // Start streaming only after validation succeeds.
     res.status(200);
     res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
@@ -53,11 +96,14 @@ let AnalyzerController = async (req, res) => {
     res.flushHeaders?.();
 
     //main ai/langchain
-    let result = await chain(TextExtractor, Role, Experience, (chunk) => {
+    let result = await chain(ResumeText, Role, Experience, (chunk) => {
       res.write(`event: chunk\ndata: ${JSON.stringify({ chunk })}\n\n`);
     });
 
     console.log(result);
+
+    // Save the complete analysis response in the cache
+    await SetResumeAnalysisCache(CacheKey, result);
 
     //send success aclong witha status
     await SendGA4WithStatus(
