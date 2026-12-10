@@ -28,7 +28,7 @@ const IndeedJobLLm = new ChatGroq({
 
 const LinkedInJobLLM = new ChatGroq({
   model: "openai/gpt-oss-120b",
-  apiKey: process.env.Groq_Fifth_API,
+  apiKey: process.env.Groq_First_API,
   temperature: 0,
   maxTokens: 10000,
   reasoningEffort: "medium",
