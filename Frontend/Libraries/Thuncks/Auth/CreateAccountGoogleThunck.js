@@ -23,7 +23,6 @@ let GoogleThunck = createAsyncThunk(
           withCredentials: true,
         },
       );
-      // console.log("user is reggister");
       dispatch(
         //to show a logout button when a user is signup
         DisplayLogout({
@@ -31,7 +30,6 @@ let GoogleThunck = createAsyncThunk(
           Role: result.data.Role,
         }),
       );
-      // console.log("result data ", result.data?.IsLoggIn, result.data?.Role);
       dispatch(setRemainingCalls(result?.data?.remainingCalls));
 
       if (result.status === 200) {

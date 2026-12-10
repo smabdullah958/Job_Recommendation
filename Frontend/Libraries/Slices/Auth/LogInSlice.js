@@ -20,7 +20,6 @@ let LogInSlice = createSlice({
     },
     //to shwo  the logout button  it mean that whena user is login
     DisplayLogout: (state, action) => {
-      // console.log("DisplayLogout Payload:", action.payload);
       state.IsLoggIn = action?.payload?.IsLoggIn;
       state.UserRole = action?.payload?.Role;
     },
@@ -30,7 +29,6 @@ let LogInSlice = createSlice({
       state.UserRole = null;
       state.success = false;
       //remove ther role when click ona  logout button
-      // console.log(state.IsLoggIn, state.UserRole);
     },
   },
   extraReducers: (builder) => {
@@ -39,13 +37,11 @@ let LogInSlice = createSlice({
         state.errorMessage = null;
         state.loading = true;
         state.success = false;
-        // console.log("this is a pending state of login thunck");
       })
       .addCase(LogInThunck.rejected, (state, action) => {
         state.errorMessage = action?.payload;
         state.loading = false;
         state.success = false;
-        // console.log("this is a rejected state of login thunck");
       })
       .addCase(LogInThunck.fulfilled, (state, action) => {
         state.IsLoggIn = action?.payload?.IsLoggIn;
@@ -53,11 +49,6 @@ let LogInSlice = createSlice({
         state.loading = false;
         state.success = true;
         state.UserRole = action?.payload?.Role;
-        // console.log(
-        //   "this is a fulfilled state of login thunck",
-        //   state.UserRole,
-        //   state.IsLoggIn,
-        // );
       });
   },
 });

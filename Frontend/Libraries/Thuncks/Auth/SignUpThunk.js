@@ -30,7 +30,6 @@ let SignUpThunck = createAsyncThunk(
           Role: result.data.Role,
         }),
       );
-      // console.log("result data ", result.data?.IsLoggIn, result.data?.Role);
       dispatch(setRemainingCalls(result?.data?.remainingCalls));
 
       if (result.status === 200) {
