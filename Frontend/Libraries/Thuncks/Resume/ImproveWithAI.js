@@ -64,6 +64,10 @@ const improveWithAI = createAsyncThunk(
         return rejectWithValue({ message: DAILY_LIMIT_MESSAGE });
       }
 
+      if (typeof responseData?.message === "string" && responseData.message.trim()) {
+        return rejectWithValue({ message: responseData.message });
+      }
+
       if (!error?.response) {
         return rejectWithValue({ message: NETWORK_ERROR_MESSAGE });
       }

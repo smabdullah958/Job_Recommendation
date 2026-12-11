@@ -1,5 +1,5 @@
 const { ChatPromptTemplate } = require("@langchain/core/prompts");
-const llm = require("../../Config/GroqConfigure");
+const { ResumeAnalyzerLLM: llm } = require("../../Config/GroqConfigure");
 const prompts = require("../../Prompts/GenerateWithAI");
 
 const MAX_CHARACTERS = {
@@ -20,6 +20,9 @@ const getResponseText = (content) => {
       })
       .join("");
   }
+
+  if (typeof content?.output_text === "string") return content.output_text;
+  if (typeof content?.text === "string") return content.text;
 
   return "";
 };
@@ -50,12 +53,13 @@ const GenerateWithAIService = async ({
     ["system", prompt],
     ["human", "Rewrite this existing content:\n\n{content}"],
   ]);
+
   const chain = promptTemplate.pipe(llm);
   const response = await chain.invoke({ content });
   const generatedContent = getResponseText(response?.content).trim();
 
   if (!generatedContent) {
-    throw new Error("The AI returned empty content");
+    throw new Error("The AI model returned an empty response");
   }
 
   return generatedContent.slice(0, maxCharacters).trimEnd();

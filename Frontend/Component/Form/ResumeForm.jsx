@@ -13,8 +13,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ResumeSchema } from "@/Libraries/ZodSchema";
 import { useEffect } from "react";
 
-import { ResetResume } from "@/Libraries/Slices/Resume/ResumeSlice";
-
 import ResumeThunck from "@/Libraries/Thuncks/Resume/ResumeThunck";
 import GenerateWithAI from "@/Component/Buttons/GenerateWithAI";
 import { useDispatch, useSelector } from "react-redux";
@@ -26,8 +24,6 @@ const ResumeForm = ({ onDataChange }) => {
   let { slug: Slug } = useParams();
 
   let dispatch = useDispatch();
-
-  const { success } = useSelector((state) => state.ResumeSlice);
 
   const {
     register,
@@ -225,12 +221,6 @@ const ResumeForm = ({ onDataChange }) => {
   let FormFunction = async (data) => {
     let result = await dispatch(ResumeThunck(data));
   };
-
-  useEffect(() => {
-    if (success) {
-      dispatch(ResetResume());
-    }
-  }, [success, dispatch]);
 
   //signup role
   let { Role } = useSelector((state) => state.SignUpSlice);
