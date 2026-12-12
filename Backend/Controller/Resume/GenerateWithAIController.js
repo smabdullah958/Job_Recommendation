@@ -91,10 +91,13 @@ const GenerateWithAIController = async (req, res) => {
       0,
     );
 
-    return res.status(500).json({
+    const emptyResponse =
+      error?.message === "The AI model returned an empty response";
+    return res.status(emptyResponse ? 502 : 500).json({
       success: false,
-      message:
-        "The AI service is temporarily unavailable. Please try again later.",
+      message: emptyResponse
+        ? "The AI returned an empty response. Please try again."
+        : "The AI service is temporarily unavailable. Please try again later.",
     });
   }
 };

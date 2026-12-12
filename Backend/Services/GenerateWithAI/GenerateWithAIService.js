@@ -27,6 +27,22 @@ const getResponseText = (content) => {
   return "";
 };
 
+const normalizeGeneratedText = (text) =>
+  text
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g, " ")
+    .replace(/[\u200b-\u200d\u2060\ufeff]/g, "")
+    .replace(/[\u2010-\u2015\u2212]/g, "-")
+    .replace(/[\u2018-\u201b]/g, "'")
+    .replace(/[\u201c-\u201f]/g, '"')
+    .replace(/\u2026/g, "...")
+    .replace(/\u2022/g, "-")
+    .replace(/[^\x00-\u00ff]/g, "")
+    .replace(/[ \t]+/g, " ")
+    .replace(/ *\n */g, "\n")
+    .trim();
+
 const GenerateWithAIService = async ({
   resumeName,
   type,
@@ -56,7 +72,9 @@ const GenerateWithAIService = async ({
 
   const chain = promptTemplate.pipe(llm);
   const response = await chain.invoke({ content });
-  const generatedContent = getResponseText(response?.content).trim();
+  const generatedContent = normalizeGeneratedText(
+    getResponseText(response?.content),
+  );
 
   if (!generatedContent) {
     throw new Error("The AI model returned an empty response");
