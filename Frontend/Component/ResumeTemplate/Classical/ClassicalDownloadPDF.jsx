@@ -67,7 +67,7 @@ const DownloadPDF = ({ response = {} }) => {
     const sectionTitle = (title) => {
       navyText(9, "bold");
 
-      pdf.setCharSpace(0.7);
+      pdf.setCharSpace(0);
 
       pdf.text(title.toUpperCase(), margin, y);
 
@@ -275,6 +275,7 @@ const DownloadPDF = ({ response = {} }) => {
         }
 
         const chunk = lines.slice(lineIndex, lineIndex + availableLines);
+        pdf.setCharSpace(0);
         rawText(chunk, x, lineY, ...args);
         lineIndex += chunk.length;
 
@@ -543,7 +544,7 @@ const DownloadPDF = ({ response = {} }) => {
       if (education.length) {
         navyText(8.5, "bold");
 
-        pdf.setCharSpace(0.7);
+        pdf.setCharSpace(0);
 
         pdf.text("EDUCATION", leftX, columnTopY);
 

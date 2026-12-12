@@ -84,7 +84,7 @@ const OptimizedDownloadPDF = ({ response = {} }) => {
     const sectionTitle = (title) => {
       tealText(9, "bold");
 
-      pdf.setCharSpace(0.7);
+      pdf.setCharSpace(0);
 
       pdf.text(title.toUpperCase(), margin, y);
 
@@ -191,7 +191,7 @@ const OptimizedDownloadPDF = ({ response = {} }) => {
     pdf.setFontSize(14);
     pdf.setTextColor(...white);
 
-    pdf.setCharSpace(1.5);
+    pdf.setCharSpace(0);
 
     pdf.text(
       String(response.Role || "Professional Title").toUpperCase(),
@@ -626,7 +626,7 @@ const OptimizedDownloadPDF = ({ response = {} }) => {
       if (education.length) {
         tealText(8.5, "bold");
 
-        pdf.setCharSpace(0.7);
+        pdf.setCharSpace(0);
 
         pdf.text("EDUCATION", leftX, columnTopY);
 

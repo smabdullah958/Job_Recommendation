@@ -314,7 +314,7 @@ const ProfessionalDownloadPDF = ({ response = {} }) => {
 
       font(9.75, "bold");
 
-      pdf.setCharSpace(1.4);
+      pdf.setCharSpace(0);
 
       pdf.text(title.toUpperCase(), x, currentY);
 
@@ -337,7 +337,7 @@ const ProfessionalDownloadPDF = ({ response = {} }) => {
 
       font(9, "bold");
 
-      pdf.setCharSpace(1.5);
+      pdf.setCharSpace(0);
 
       pdf.text(title.toUpperCase(), x, currentY);
 
