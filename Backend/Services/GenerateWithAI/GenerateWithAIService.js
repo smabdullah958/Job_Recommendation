@@ -38,6 +38,7 @@ const normalizeGeneratedText = (text) =>
     .replace(/[\u201c-\u201f]/g, '"')
     .replace(/\u2026/g, "...")
     .replace(/\u2022/g, "-")
+    // eslint-disable-next-line no-control-regex
     .replace(/[^\x00-\u00ff]/g, "")
     .replace(/[ \t]+/g, " ")
     .replace(/ *\n */g, "\n")
