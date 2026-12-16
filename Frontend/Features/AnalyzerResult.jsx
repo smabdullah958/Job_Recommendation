@@ -339,7 +339,7 @@ const AnalyzerResult = () => {
           ) : (
             <div className="rounded-3xl border border-amber-200 bg-amber-50 p-6">
               <h2 className="text-lg font-bold text-slate-800">
-                You're almost ready for job recommendations!
+                You are almost ready for job recommendations!
               </h2>
 
               <p className="mt-2 text-sm leading-6 text-slate-600">
