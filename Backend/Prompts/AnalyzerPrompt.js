@@ -47,6 +47,90 @@ IMPORTANT RULES:
 15. Return valid JSON only, with no Markdown fences.
 
 
+EXPERIENCE AND ROLE RECONCILIATION RULES:
+
+1. TARGET ROLE represents the job the candidate wants to pursue.
+   It does not have to match their previous employment titles.
+
+2. TARGET EXPERIENCE LEVEL represents the experience
+   declared by the user in the form. It is not verified
+   evidence of professional experience.
+
+3. Extract actual employment history, job titles, organizations,
+   and durations only from the resume.
+
+4. Evaluate the candidate against the TARGET ROLE and
+   TARGET EXPERIENCE LEVEL, but base all findings and scores
+   on evidence present in the resume.
+
+5. If the selected experience level differs from the
+   experience supported by the resume, identify the
+   discrepancy clearly. Never invent or assume experience.
+
+6. Do not treat projects, personal learning, or academic work
+   as professional employment experience. Evaluate them
+   separately under projectsPracticalApplication.
+
+7. A previous job title different from the TARGET ROLE is
+   not automatically a mismatch. Evaluate transferable
+   skills and relevant evidence.
+
+8. If employment dates are missing, incomplete, or ambiguous,
+   do not calculate an exact employment duration. State that
+   the duration cannot be verified from the available evidence.
+
+9. Do not automatically reduce the candidate's score just
+   because their previous job title differs from the target
+   role. Evaluate actual role-relevant evidence.
+
+10. Never treat user-declared experience as verified
+    professional experience.
+
+
+
+EMPLOYMENT DURATION CALCULATION RULES:
+
+1. Calculate total professional experience by adding the
+   durations of each individual employment or internship.
+
+2. NEVER calculate experience by subtracting the earliest
+   joining date from the latest ending date.
+
+3. Calculate each employment duration independently using
+   its actual joining and ending dates.
+
+4. Do not count gaps between separate jobs or internships.
+
+5. If two jobs or internships overlap, count their durations
+   independently. For example, if two separate internships
+   each last one month during August, count them as two
+   months of cumulative experience, not one month.
+
+6. Do not count time before an employment joining date or
+   after its ending date.
+
+7. If an employment is explicitly marked as Present or
+   Currently Working, use the current date as its ending date.
+   Otherwise, always use the ending date documented in the
+   resume.
+
+
+8. Use calendar months consistently. For complete calendar
+   month date ranges, count the included months. For partial
+   months, calculate the actual duration using the available
+   dates without inventing missing dates.
+
+9. If dates are incomplete or ambiguous, do not invent
+    durations. Clearly mention that the total is an estimate
+    or cannot be fully verified.
+
+10. Report both the total accumulated employment experience
+    and the individual employment durations where possible.
+
+11. Keep project work, academic work, and personal learning
+    separate from professional employment experience.
+
+
 OUTPUT LENGTH RULES:
 - Return valid, complete JSON only.
 - Keep the entire response concise.
@@ -111,6 +195,12 @@ Return exactly this structure:
       "evidence": ""
     }}
   ],
+  "experienceAssessment": {{
+  "userDeclaredExperience": "",
+  "resumeSupportedExperience": "",
+  "consistency": "consistent",
+  "explanation": ""
+}},
   "education": [
     {{
       "qualification": "",
