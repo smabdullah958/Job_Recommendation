@@ -212,6 +212,11 @@ const AnalyzerResult = () => {
     result.candidateOverview?.experienceLevelEvidence,
   );
 
+  //experin level assessmetn
+  const experienceAssessment = isObject(result.experienceAssessment)
+    ? result.experienceAssessment
+    : null;
+
   const renderTextList = (items, emptyMessage, className = "") => {
     if (items.length === 0) {
       return <p className="text-sm leading-6 text-slate-500">{emptyMessage}</p>;
@@ -317,6 +322,36 @@ const AnalyzerResult = () => {
         </div>
       </section>
 
+      {/* JOB RECOMMENDATIONS */}
+      {readinessScore !== null && (
+        <section className="mb-8">
+          {readinessScore >= 70 ? (
+            <RecommendJobs
+              role={professionalTitle}
+              experience={experienceLevelEvidence}
+              Education={education
+                .map((item) => getItemText(item, ["qualification", "name"]))
+                .filter(Boolean)}
+              skills={[...technicalSkills, ...softSkills, ...tools]
+                .map((skill) => getItemText(skill, ["name", "skill", "title"]))
+                .filter(Boolean)}
+            />
+          ) : (
+            <div className="rounded-3xl border border-amber-200 bg-amber-50 p-6">
+              <h2 className="text-lg font-bold text-slate-800">
+                You're almost ready for job recommendations!
+              </h2>
+
+              <p className="mt-2 text-sm leading-6 text-slate-600">
+                Your readiness score is below 70%. Improve your resume using the
+                recommendations in this report and analyze it again to unlock
+                personalized job recommendations.
+              </p>
+            </div>
+          )}
+        </section>
+      )}
+
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
         {/* LEFT COLUMN */}
         <aside className="space-y-6 lg:col-span-4">
@@ -408,6 +443,65 @@ const AnalyzerResult = () => {
               </p>
             </div>
           </Card>
+
+          {/* EXPERIENCE ASSESSMENT */}
+          {experienceAssessment && (
+            <Card>
+              <SectionHeading
+                icon={FaBriefcase}
+                title="Experience Assessment"
+                subtitle="Declared vs resume-supported experience"
+              />
+
+              <div className="space-y-4">
+                <div className="rounded-2xl bg-slate-50 p-4">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    User-declared experience
+                  </p>
+                  <p className="mt-2 text-sm font-semibold text-slate-800">
+                    {experienceAssessment.userDeclaredExperience ||
+                      "Not provided"}
+                  </p>
+                </div>
+
+                <div className="rounded-2xl bg-slate-50 p-4">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    Resume-supported experience
+                  </p>
+                  <p className="mt-2 text-sm font-semibold text-slate-800">
+                    {experienceAssessment.resumeSupportedExperience ||
+                      "Not enough evidence to determine"}
+                  </p>
+                </div>
+
+                {(() => {
+                  const status = experienceAssessment.consistency;
+
+                  const statusStyles = {
+                    consistent: "bg-emerald-50 text-emerald-700",
+                    mismatch: "bg-amber-50 text-amber-700",
+                    unclear: "bg-slate-100 text-slate-600",
+                  };
+
+                  return (
+                    <span
+                      className={`inline-flex rounded-full px-3 py-1.5 text-xs font-bold capitalize ${
+                        statusStyles[status] || statusStyles.unclear
+                      }`}
+                    >
+                      {status || "Unclear"}
+                    </span>
+                  );
+                })()}
+
+                {experienceAssessment.explanation && (
+                  <p className="text-sm leading-7 text-slate-600">
+                    {experienceAssessment.explanation}
+                  </p>
+                )}
+              </div>
+            </Card>
+          )}
 
           {/* SKILLS TO DEVELOP */}
           <div className="group relative overflow-hidden rounded-[2.5rem] bg-indigo-950 p-7 text-white shadow-2xl shadow-indigo-950/10 md:p-8">
@@ -1107,22 +1201,6 @@ const AnalyzerResult = () => {
           )}
         </main>
       </div>
-
-      {/* FULL-WIDTH JOB RECOMMENDATIONS */}
-      {readinessScore !== null && readinessScore >= 70 && (
-        <div className="mt-10 w-full">
-          <RecommendJobs
-            role={professionalTitle}
-            experience={experienceLevelEvidence}
-            Education={education
-              .map((item) => getItemText(item, ["qualification", "name"]))
-              .filter(Boolean)}
-            skills={[...technicalSkills, ...softSkills, ...tools]
-              .map((skill) => getItemText(skill, ["name", "skill", "title"]))
-              .filter(Boolean)}
-          />
-        </div>
-      )}
     </div>
   );
 };
