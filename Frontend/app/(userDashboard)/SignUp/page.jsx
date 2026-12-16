@@ -21,8 +21,13 @@ const Page = () => {
     (state) => state.SignUpSlice, //SignUpSlice is come from a store
   );
 
+  // Email validation
+  let EmailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  let IsEmailValid = EmailRegex.test(field.Email.trim());
+
   //disable button when  loading or a name or a email or a password is not
-  let DisableButton = loading || !field.Name || !field.Email || !field.Password;
+  let DisableButton =
+    loading || !field.Name || !field.Password || !IsEmailValid;
   // redirect after success
   useEffect(() => {
     if (success) {
