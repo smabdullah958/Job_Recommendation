@@ -39,6 +39,11 @@ const LogoutButton = () => {
 
   useEffect(() => {
     if (success) {
+      try {
+        window.sessionStorage.removeItem("resume-builder-draft");
+      } catch {
+        // Continue logout even if browser storage is unavailable.
+      }
       // so here we can reset the role and also islogin so that it show a login button
       router.push("/");
       dispatch(ResetGlobalAuth());

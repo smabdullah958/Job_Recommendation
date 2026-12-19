@@ -11,7 +11,7 @@ import { useParams } from "next/navigation";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ResumeSchema } from "@/Libraries/ZodSchema";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import ResumeThunck from "@/Libraries/Thuncks/Resume/ResumeThunck";
 import GenerateWithAI from "@/Component/Buttons/GenerateWithAI";
@@ -19,11 +19,80 @@ import { useDispatch, useSelector } from "react-redux";
 //use watch is alway use for a complex form for a watchin or preview
 import { useWatch } from "react-hook-form";
 
+const RESUME_DRAFT_KEY = "resume-builder-draft";
+
+const createEmptyResumeValues = () => ({
+  name: "",
+  email: "",
+  phone: "",
+  Role: "",
+  portfolio: "",
+  Linkedin: "",
+  Summary: "",
+  Skills: [{ value: "" }],
+  Projects: [{ title: "", description: "", link: "", Github: "" }],
+  Experience: [
+    {
+      CompanyName: "",
+      Role: "",
+      StartDate: "",
+      EndDate: "",
+      Description: "",
+    },
+  ],
+  Education: [
+    {
+      nameOfInstitute: "",
+      degree: "",
+      fieldOfStudy: "",
+      graduationYear: "",
+    },
+  ],
+  Certifications: [{ NameOfInstitute: "", CertifcateName: "", IssueDate: "" }],
+});
+
+const loadResumeDraft = () => {
+  const emptyValues = createEmptyResumeValues();
+
+  if (typeof window === "undefined") return emptyValues;
+
+  try {
+    const savedDraft = window.sessionStorage.getItem(RESUME_DRAFT_KEY);
+    if (!savedDraft) return emptyValues;
+
+    const parsedDraft = JSON.parse(savedDraft);
+    if (!parsedDraft || typeof parsedDraft !== "object") return emptyValues;
+
+    return {
+      ...emptyValues,
+      ...parsedDraft,
+      Skills: Array.isArray(parsedDraft.Skills)
+        ? parsedDraft.Skills
+        : emptyValues.Skills,
+      Projects: Array.isArray(parsedDraft.Projects)
+        ? parsedDraft.Projects
+        : emptyValues.Projects,
+      Experience: Array.isArray(parsedDraft.Experience)
+        ? parsedDraft.Experience
+        : emptyValues.Experience,
+      Education: Array.isArray(parsedDraft.Education)
+        ? parsedDraft.Education
+        : emptyValues.Education,
+      Certifications: Array.isArray(parsedDraft.Certifications)
+        ? parsedDraft.Certifications
+        : emptyValues.Certifications,
+    };
+  } catch {
+    return emptyValues;
+  }
+};
+
 const ResumeForm = ({ onDataChange }) => {
   // const [previewData, setPreviewData] = useState({});
   let { slug: Slug } = useParams();
 
   let dispatch = useDispatch();
+  const [defaultValues] = useState(loadResumeDraft);
 
   const {
     register,
@@ -33,48 +102,7 @@ const ResumeForm = ({ onDataChange }) => {
     formState: { errors },
   } = useForm({
     resolver: zodResolver(ResumeSchema),
-    defaultValues: {
-      Skills: [{ value: "" }],
-      //for porject
-      Projects: [
-        {
-          title: "",
-          description: "",
-          link: "",
-          Github: "",
-        },
-      ],
-
-      //for experinece
-      Experience: [
-        {
-          CompanyName: "",
-          Role: "",
-          StartDate: "",
-          EndDate: "",
-          Description: "",
-        },
-      ],
-
-      // for education
-      Education: [
-        {
-          nameOfInstitute: "",
-          degree: "",
-          fieldOfStudy: "",
-          graduationYear: "",
-        },
-      ],
-
-      // Certifications
-      Certifications: [
-        {
-          NameOfInstitute: "",
-          CertifcateName: "",
-          IssueDate: "",
-        },
-      ],
-    },
+    defaultValues,
   });
   const summaryCharacter = useWatch({ control, name: "Summary" });
   const experienceValues = useWatch({ control, name: "Experience" });
@@ -87,6 +115,17 @@ const ResumeForm = ({ onDataChange }) => {
   useEffect(() => {
     // onDataChange is a function passed from parent component to get the form data in real time and preview it in resume preview section
     onDataChange?.(formValues);
+
+    if (formValues) {
+      try {
+        window.sessionStorage.setItem(
+          RESUME_DRAFT_KEY,
+          JSON.stringify(formValues),
+        );
+      } catch {
+        // Keep editing if browser storage is unavailable or full.
+      }
+    }
   }, [formValues, onDataChange]);
 
   // useFieldArray for dynamic inputs for a skills section
@@ -146,9 +185,7 @@ const ResumeForm = ({ onDataChange }) => {
   ) => {
     const fieldArray =
       collection === "Projects" ? projectFields : experienceFields;
-    const currentIndex = fieldArray.findIndex(
-      (field) => field.id === fieldId,
-    );
+    const currentIndex = fieldArray.findIndex((field) => field.id === fieldId);
 
     if (currentIndex === -1) return;
 
