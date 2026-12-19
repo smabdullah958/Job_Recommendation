@@ -101,7 +101,7 @@ const ResumeForm = ({ onDataChange }) => {
   //for skills section
   const handleAddSkill = () => {
     if (skillFields.length < 20) {
-      addSkill(" "); // append empty string
+      addSkill({ value: "" });
     }
   };
 
@@ -877,18 +877,18 @@ const ResumeForm = ({ onDataChange }) => {
             Generate Resume
           </button>
           <div className=" block md:hidden">
-            {Slug === "classical-cv" ? (
+            {Slug === "classical" ? (
               <ClassicalDownloadPDF response={formValues} />
-            ) : Slug === "modern-cv" ? (
+            ) : Slug === "modern" ? (
               <ModernDownloadPDF response={formValues} />
-            ) : Slug === "optimized-cv" ? (
+            ) : Slug === "optimized" ? (
               <OptimizedDownloadPDF response={formValues} />
-            ) : Slug === "elegant-cv" ? (
+            ) : Slug === "elegant" ? (
               <ElegantDownloadPDF response={formValues} />
-            ) : Slug === "bold-cv" ? (
+            ) : Slug === "bold" ? (
               <BoldDownloadPDF response={formValues} />
             ) : (
-              Slug === "professional-cv" && (
+              Slug === "professional" && (
                 <ProfessionalDownloadPDF response={formValues} />
               )
             )}

@@ -29,8 +29,8 @@ const ProfessionalCVPreview = ({ data = {} }) => {
 
       <div
         className="
-          w-[210mm]
-          min-h-[297mm]
+          w-[210mm] 2xl:w-full
+          min-h-screen
           bg-white
           text-[#111827]
           shadow-md
@@ -210,6 +210,7 @@ const ProfessionalCVPreview = ({ data = {} }) => {
 
           <aside
             className="
+            min-h-screen
               bg-[#EAF2FB]
               border-l
               border-[#0B2D5B]

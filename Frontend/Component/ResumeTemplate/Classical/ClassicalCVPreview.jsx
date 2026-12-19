@@ -6,7 +6,7 @@ const ClassicalCVPreview = ({ data }) => {
   return (
     <>
       <div
-        className="bg-white  p-5 max-w-[210mm] min-h-[297mm] sticky  text-[#333]"
+        className="bg-white p-5 w-full max-w-[210mm] 2xl:max-w-none min-h-screen sticky text-[#333]"
         style={{
           fontFamily: "Georgia, 'Times New Roman', serif",
         }}

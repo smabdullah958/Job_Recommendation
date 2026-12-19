@@ -20,21 +20,21 @@ const templates = [
     name: "Classical Resume",
     image: "/classicalCV.png",
     description: "Clean and traditional layout for a professional appearance.",
-    slug: "classical-cv",
+    slug: "classical",
   },
   {
     id: 2,
     name: "Professional CV",
     image: "/professionalCV.png",
     description: "A polished layout suitable for corporate applications.",
-    slug: "professional-cv",
+    slug: "professional",
   },
   {
     id: 3,
     name: "Elegant CV",
     image: "/elegant.png",
     description: "Minimal and elegant design with a professional appearance.",
-    slug: "elegant-cv",
+    slug: "elegant",
   },
 
   {
@@ -42,21 +42,21 @@ const templates = [
     name: "Optimized CV",
     image: "/optimizedCV.png",
     description: "Structured specifically for ATS-friendly applications.",
-    slug: "optimized-cv",
+    slug: "optimized",
   },
   {
     id: 5,
     name: "Bold CV",
     image: "/boldCV.png",
     description: "A confident layout designed to highlight your strengths.",
-    slug: "bold-cv",
+    slug: "bold",
   },
   {
     id: 6,
     name: "Modern CV",
     image: "/modernCV.png",
     description: "A modern and balanced design for today's job market.",
-    slug: "modern-cv",
+    slug: "modern",
   },
 ];
 export default function Resume() {

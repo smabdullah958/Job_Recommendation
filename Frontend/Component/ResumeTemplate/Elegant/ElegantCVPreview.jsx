@@ -29,8 +29,8 @@ const ElegantCVPreview = ({ data = {} }) => {
 
       <div
         className="
-          w-[210mm]
-          min-h-[297mm]
+          w-[210mm] 2xl:w-full
+          min-h-screen
           bg-white
           text-[#292d35]
           shadow-md
@@ -74,7 +74,7 @@ const ElegantCVPreview = ({ data = {} }) => {
 
           <aside
             className="
-              
+              min-h-screen
               border-r-[3px]
               border-
               px-2

@@ -29,8 +29,8 @@ const ModernCVPreview = ({ data = {} }) => {
 
       <div
         className="
-          w-[210mm]
-          min-h-[297mm]
+          w-[210mm] 2xl:w-full
+          min-h-screen
           bg-white
           text-[#292d35]
           shadow-md
@@ -74,6 +74,7 @@ const ModernCVPreview = ({ data = {} }) => {
 
           <aside
             className="
+            min-h-screen
               bg-[#f1f0ec]
               border-r-[3px]
               border-[#d4a900]

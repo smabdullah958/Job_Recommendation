@@ -100,7 +100,7 @@ const Page = () => {
   let Slug = parms.slug;
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-gray-100 p-5 sm:p-10 2xl:p-20">
+    <div className="min-h-screen overflow-x-clip bg-gray-100 p-5 sm:p-10 2xl:p-20">
       {(Role === "User" || UserRole === "User" || role === "User") &&
         (success ||
           Success || //here the Successs is come from a global slice it is run wehna  user is reload a webite
@@ -121,18 +121,18 @@ const Page = () => {
         </h1>
 
         <h2 className="hidden md:block md:my-5 lg:my-10 ">
-          {Slug === "classical-cv" ? (
+          {Slug === "classical" ? (
             <ClassicalDownloadPDF response={previewData} />
-          ) : Slug === "modern-cv" ? (
+          ) : Slug === "modern" ? (
             <ModernDownloadPDF response={previewData} />
-          ) : Slug === "optimized-cv" ? (
+          ) : Slug === "optimized" ? (
             <OptimizedDownloadPDF response={previewData} />
-          ) : Slug === "elegant-cv" ? (
+          ) : Slug === "elegant" ? (
             <ElegantDownloadPDF response={previewData} />
-          ) : Slug === "bold-cv" ? (
+          ) : Slug === "bold" ? (
             <BoldDownloadPDF response={previewData} />
           ) : (
-            Slug === "professional-cv" && (
+            Slug === "professional" && (
               <ProfessionalDownloadPDF response={previewData} />
             )
           )}
@@ -143,23 +143,26 @@ const Page = () => {
         <ResumeForm
           onDataChange={setPreviewData} //pass to get a live data from aresume form to show a live preveiw
         />
-        <div ref={previewRef} className="lg:block my-5 ">
+        <div
+          ref={previewRef}
+          className="my-5 md:sticky md:top-5 md:my-0 md:h-[calc(100vh-2.5rem)] md:self-start md:overflow-y-auto md:overscroll-contain md:rounded-xl md:shadow-lg"
+        >
           {/* when loading is true than show the resume skeleton  */}
           {loading ? (
             <ResumeSkeleton />
           ) : (
-            (Slug === "classical-cv" && (
+            (Slug === "classical" && (
               <ClassicalCVPreview data={previewData} />
             )) ||
-            (Slug === "modern-cv" && <ModernCVPreview data={previewData} />) ||
-            (Slug === "optimized-cv" && (
+            (Slug === "modern" && <ModernCVPreview data={previewData} />) ||
+            (Slug === "optimized" && (
               <OptimizedCVPreview data={previewData} />
             )) ||
-            (Slug === "elegant-cv" && (
+            (Slug === "elegant" && (
               <ElegantCVPreview data={previewData} />
             )) ||
-            (Slug === "bold-cv" && <BoldCVPreview data={previewData} />) ||
-            (Slug === "professional-cv" && (
+            (Slug === "bold" && <BoldCVPreview data={previewData} />) ||
+            (Slug === "professional" && (
               <ProfessionalCVPreview data={previewData} />
             ))
           )}
