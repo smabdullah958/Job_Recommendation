@@ -1,6 +1,7 @@
 let express = require("express");
 let app = express.Router();
 let SignUp = require("../Controller/Auth/Signup");
+let LoginRateLimiter = require("../MiddleWare/RateLimiter");
 let LogIn = require("../Controller/Auth/Login");
 let LogOut = require("../Controller/Auth/LogOut");
 let CheckAuth = require("../Controller/Auth/CheckLogin"); //it is used to check if user is logged in or not and also it also returns the remaining credits for the user if it is login or not
@@ -12,7 +13,7 @@ let AuthMiddleWare = require("../MiddleWare/AuthMiddleware"); //middleare which 
 app.post("/signup", SignUp);
 app.post("/CreateAccountThroughGoogle", CreateAccountThroughGoogle);
 
-app.post("/login", LogIn);
+app.post("/login", LoginRateLimiter, LogIn);
 app.post("/LogInThroughGoogle", LogInThroughGoogle); //login through google
 
 app.post("/logout", LogOut);

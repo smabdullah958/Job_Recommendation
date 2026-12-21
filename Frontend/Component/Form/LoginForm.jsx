@@ -16,7 +16,7 @@ const LoginForm = ({ HideForm }) => {
   let dispatch = useDispatch();
   let router = useRouter();
 
-  let { loading, errorMessage, UserRole } = useSelector(
+  let { loading, errorMessage, retryAfterSeconds, UserRole } = useSelector(
     (state) => state.LogInSlice, //LogInSlice is come from a store
   );
 
@@ -24,6 +24,19 @@ const LoginForm = ({ HideForm }) => {
     Email: "",
     Password: "",
   });
+  let [secondsRemaining, SetSecondsRemaining] = useState(0);
+
+  useEffect(() => {
+    SetSecondsRemaining(retryAfterSeconds || 0);
+  }, [retryAfterSeconds]);
+
+  useEffect(() => {
+    if (secondsRemaining <= 0) return;
+    const timer = setInterval(() => {
+      SetSecondsRemaining((seconds) => Math.max(0, seconds - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [secondsRemaining > 0]);
   let FormFunction = (e) => {
     SetField((prev) => ({
       ...prev,
@@ -32,7 +45,8 @@ const LoginForm = ({ HideForm }) => {
   };
 
   //disable button when  loading or a name or a email or a password is not
-  let DisableButton = loading || !Field.Email || !Field.Password;
+  let DisableButton =
+    loading || !Field.Email || !Field.Password || secondsRemaining > 0;
 
   let LogInFunction = async (Data) => {
     let result = await dispatch(LogInThunck(Data));
@@ -92,13 +106,23 @@ const LoginForm = ({ HideForm }) => {
 
         {/* Form */}
         <form className="flex flex-col gap-5">
-          {errorMessage &&
+          {errorMessage && (retryAfterSeconds <= 0 || secondsRemaining > 0) &&
             errorMessage !==
               "This account was created with Google. Please sign in with Google" && (
-            <p className="text-red-500 text-sm mt-3 text-center">
-              {errorMessage}
-            </p>
-          )}
+              <p className="text-red-500 text-sm mt-3 text-center">
+                {retryAfterSeconds > 0 ? (
+                  <>
+                    Too many login attempts. Please try again in{" "}
+                    <span className="font-semibold tabular-nums ">
+                      {secondsRemaining}
+                    </span>{" "}
+                    seconds.
+                  </>
+                ) : (
+                  errorMessage
+                )}
+              </p>
+            )}
 
           {/* Email */}
           <div className="flex flex-col gap-1">

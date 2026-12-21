@@ -4,6 +4,7 @@ import LogInThunck from "@/Libraries/Thuncks/Auth/LogInThunck";
 let initialState = {
   loading: false,
   errorMessage: "",
+  retryAfterSeconds: 0,
   success: false,
   IsLoggIn: false,
   UserRole: null,
@@ -35,17 +36,22 @@ let LogInSlice = createSlice({
     builder
       .addCase(LogInThunck.pending, (state) => {
         state.errorMessage = null;
+        state.retryAfterSeconds = 0;
         state.loading = true;
         state.success = false;
       })
       .addCase(LogInThunck.rejected, (state, action) => {
-        state.errorMessage = action?.payload;
+        state.errorMessage = action?.payload?.message || "Unable to log in. Please try again.";
+        state.retryAfterSeconds = Number(action?.payload?.status) === 429
+          ? action.payload.retryAfterSeconds || 60
+          : 0;
         state.loading = false;
         state.success = false;
       })
       .addCase(LogInThunck.fulfilled, (state, action) => {
         state.IsLoggIn = action?.payload?.IsLoggIn;
         state.errorMessage = "";
+        state.retryAfterSeconds = 0;
         state.loading = false;
         state.success = true;
         state.UserRole = action?.payload?.Role;

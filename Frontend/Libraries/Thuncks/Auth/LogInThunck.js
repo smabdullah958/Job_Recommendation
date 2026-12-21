@@ -38,7 +38,11 @@ let LogInThunck = createAsyncThunk(
 
       return result?.data;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message);
+      return rejectWithValue({
+        message: error.response?.data?.message,
+        status: error.response?.status,
+        retryAfterSeconds: error.response?.data?.retryAfterSeconds,
+      });
     }
   },
 );
