@@ -27,7 +27,7 @@ const LoginForm = ({ HideForm }) => {
   let [secondsRemaining, SetSecondsRemaining] = useState(0);
 
   useEffect(() => {
-    SetSecondsRemaining(retryAfterSeconds || 0);
+    SetSecondsRemaining(retryAfterSeconds);
   }, [retryAfterSeconds]);
 
   useEffect(() => {
@@ -106,7 +106,8 @@ const LoginForm = ({ HideForm }) => {
 
         {/* Form */}
         <form className="flex flex-col gap-5">
-          {errorMessage && (retryAfterSeconds <= 0 || secondsRemaining > 0) &&
+          {errorMessage &&
+            (retryAfterSeconds <= 0 || secondsRemaining > 0) &&
             errorMessage !==
               "This account was created with Google. Please sign in with Google" && (
               <p className="text-red-500 text-sm mt-3 text-center">
