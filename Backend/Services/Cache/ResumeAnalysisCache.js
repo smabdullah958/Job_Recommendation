@@ -1,6 +1,6 @@
 const { redisClient } = require("../../Config/redis");
 
-const TTL_Time = 40 * 60; // 40
+const TTL_Time = 40 * 60; // 40 mint
 
 const GetResumeAnalysisCache = async (key) => {
   try {
