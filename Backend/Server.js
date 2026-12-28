@@ -1,6 +1,5 @@
 let express = require("express");
 const app = express();
-app.set("trust proxy", 1);
 require("dotenv").config();
 let cookieParser = require("cookie-parser");
 const PORT = process.env.PortNo;
