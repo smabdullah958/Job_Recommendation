@@ -1,6 +1,7 @@
+require("dotenv").config();
+let Sentry = require("./Config/sentry");
 let express = require("express");
 const app = express();
-require("dotenv").config();
 let cookieParser = require("cookie-parser");
 const PORT = process.env.PortNo;
 let cors = require("cors");
@@ -39,6 +40,21 @@ app.use("/Feature", FeatureAnalyticsRoute);
 app.use("/AI", AIUsageAnalyticsRoutes);
 app.use("/UserAnaltics", UserWeeklyNotification);
 app.use("/UserAnalytic", UserMonthlyNotification);
+app.get("/sentry-test", (req, res, next) => {
+  next(new Error("AI Career Assistant Backend Sentry Test"));
+});
+
+// Keep this after routes so Sentry can capture errors passed through Express.
+Sentry.setupExpressErrorHandler(app);
+
+app.use((error, req, res, next) => {
+  if (res.headersSent) {
+    return next(error);
+  }
+
+  console.error("Unhandled request error:", error);
+  res.status(500).json({ message: "Internal server error" });
+});
 
 const StartServer = async () => {
   try {

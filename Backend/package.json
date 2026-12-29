@@ -4,6 +4,8 @@
     "@langchain/community": "^1.1.27",
     "@langchain/core": "^1.1.39",
     "@langchain/groq": "^1.2.0",
+    "@sentry/node": "^11.29.0",
+    "@sentry/profiling-node": "^11.29.0",
     "apify-client": "^3.0.0",
     "axios": "^1.20.0",
     "bcrypt": "^6.0.0",
@@ -30,8 +32,8 @@
     "node": "22.x"
   },
   "scripts": {
-    "start": "node Server.js",
-    "dev": "nodemon Server.js",
+    "start": "node --import ./Config/sentry.js Server.js",
+    "dev": "nodemon --exec \"node  --import ./Config/sentry.js\" Server.js",
     "build": "npm install",
     "lint": "eslint .",
     "test": "node --test"
