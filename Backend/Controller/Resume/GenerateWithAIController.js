@@ -1,6 +1,7 @@
 const GenerateWithAIService = require("../../Services/GenerateWithAI/GenerateWithAIService");
 
 let SendGA4WithStatus = require("../../Utilis/SendGA4WithStatus");
+let Sentry = require("../../Config/sentry");
 
 // validet the type
 const supportedTypes = [
@@ -82,6 +83,10 @@ const GenerateWithAIController = async (req, res) => {
       remainingCalls: req.remainingCalls,
     });
   } catch (error) {
+    Sentry.withScope((scope) => {
+      scope.setTag("feature", "resume_generation");
+      Sentry.captureException(error);
+    });
     console.error("Generate with AI error:", error);
 
     await SendGA4WithStatus(

@@ -1,4 +1,5 @@
 const FcmModel = require("../../Model/FCMModel");
+const Sentry = require("../../Config/sentry");
 
 const FCMToken = async (req, res) => {
   try {
@@ -44,6 +45,10 @@ const FCMToken = async (req, res) => {
       data: fcmRecord,
     });
   } catch (error) {
+    Sentry.withScope((scope) => {
+      scope.setTag("feature", "notification_fcm_token");
+      Sentry.captureException(error);
+    });
     console.log("❌ FID storage error:", error);
 
     return res.status(500).json({

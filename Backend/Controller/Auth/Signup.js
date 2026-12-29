@@ -1,5 +1,6 @@
 //it is used to get credits for a signup
 let GetCreditsForRegistration = require("../../Utilis/GetCreditsForRegistration");
+let Sentry = require("../../Config/sentry");
 
 let SendNotification = require("../../Utilis/UserNotification"); //to send a notificaiton to a user
 
@@ -113,6 +114,10 @@ let SignUp = async (req, res) => {
       UserId: newUser._id,
     });
   } catch (error) {
+    Sentry.withScope((scope) => {
+      scope.setTag("feature", "auth_signup");
+      Sentry.captureException(error);
+    });
     console.error(error);
     res.status(500).json({ message: "some thing went wrong" });
   }

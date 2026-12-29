@@ -1,4 +1,5 @@
 let NotifcationModel = require("../../../Model/Notification");
+let Sentry = require("../../../Config/sentry");
 
 let GetNotification = async (req, res) => {
   try {
@@ -23,6 +24,10 @@ let GetNotification = async (req, res) => {
     console.log("all the noticaitno: ", GetNotification);
     res.status(200).json({ response: GetNotification });
   } catch (err) {
+    Sentry.withScope((scope) => {
+      scope.setTag("feature", "notification_list");
+      Sentry.captureException(err);
+    });
     console.log("internal error ina  notifiacaiton", err);
     return res
       .status(500)

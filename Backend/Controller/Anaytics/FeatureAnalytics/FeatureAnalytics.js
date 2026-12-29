@@ -1,4 +1,5 @@
 const NonNegativeAnalytics = require("../../../Services/Analytics/NonNegativeAnalytics");
+const Sentry = require("../../../Config/sentry");
 let TotalFeatureUsage = require("../../../Services/Analytics/FeatureUsage/TotalFeatureUsage"); //for overall feature usage
 let RangeFeatureUsage = require("../../../Services/Analytics/FeatureUsage/RangeFeatureUsage"); //for feature usage in a specific range
 let {
@@ -52,6 +53,10 @@ let FeatureAnalytics = async (req, res) => {
       }));
     }
   } catch (error) {
+    Sentry.withScope((scope) => {
+      scope.setTag("feature", "feature_analytics");
+      Sentry.captureException(error);
+    });
     console.error("Error fetching feature analytics:", error);
     res.status(500).json({ error: "Internal server error" });
   }

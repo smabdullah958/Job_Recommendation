@@ -1,4 +1,5 @@
 const User = require("../../Model/Auth");
+const Sentry = require("../../Config/sentry");
 const jwt = require("jsonwebtoken");
 const GetCreditsForRegistration = require("../../Utilis/GetCreditsForRegistration");
 
@@ -104,6 +105,10 @@ const CreateAccountThroughGoogle = async (req, res) => {
       UserId: user._id,
     });
   } catch (error) {
+    Sentry.withScope((scope) => {
+      scope.setTag("feature", "google_account_creation");
+      Sentry.captureException(error);
+    });
     console.log("internal error ", error);
 
     return res.status(500).json({

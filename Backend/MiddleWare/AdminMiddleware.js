@@ -1,5 +1,7 @@
 let jwt = require("jsonwebtoken");
 
+let Sentry = require("../Config/sentry");
+
 let AdminMiddleWare = (req, res, next) => {
   try {
     let token = req.cookies.token; //get token from cookie
@@ -18,6 +20,10 @@ let AdminMiddleWare = (req, res, next) => {
     req.user = decoded;
     next();
   } catch (error) {
+    Sentry.withScope((scope) => {
+      scope.setTag("feature", "admin_middleware");
+      Sentry.captureException(error);
+    });
     console.log("invalid token", error);
     return res.status(403).json({ message: "Invalid Token" });
   }

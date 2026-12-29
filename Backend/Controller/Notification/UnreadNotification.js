@@ -1,4 +1,5 @@
 let NotificationModel = require("../../Model/Notification");
+let Sentry = require("../../Config/sentry");
 
 let UnReadNotifications = async (req, res) => {
   try {
@@ -19,6 +20,10 @@ let UnReadNotifications = async (req, res) => {
       UnReadCount,
     });
   } catch (err) {
+    Sentry.withScope((scope) => {
+      scope.setTag("feature", "notification_unread");
+      Sentry.captureException(err);
+    });
     console.log("Error marking notifications as read:", err);
 
     return res.status(500).json({

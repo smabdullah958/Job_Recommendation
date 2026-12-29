@@ -1,4 +1,5 @@
 const NonNegativeAnalytics = require("../../../Services/Analytics/NonNegativeAnalytics");
+const Sentry = require("../../../Config/sentry");
 let Model = require("../../../Model/Auth");
 
 //active user
@@ -197,6 +198,10 @@ let UserAnalytics = async (req, res) => {
       }));
     }
   } catch (error) {
+    Sentry.withScope((scope) => {
+      scope.setTag("feature", "user_analytics");
+      Sentry.captureException(error);
+    });
     console.log("interanl error has been occur ina  controller ", error);
   }
 };

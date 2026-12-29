@@ -1,4 +1,5 @@
 const Usage = require("../../Model/Usage");
+const Sentry = require("../../Config/sentry");
 let UserModel = require("../../Model/Auth");
 
 const CheckAuth = async (req, res) => {
@@ -44,6 +45,10 @@ const CheckAuth = async (req, res) => {
       ShowPopUp: true,
     });
   } catch (error) {
+    Sentry.withScope((scope) => {
+      scope.setTag("feature", "auth_check_login");
+      Sentry.captureException(error);
+    });
     console.log(error);
 
     return res.status(500).json({

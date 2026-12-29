@@ -1,4 +1,5 @@
 const NonNegativeAnalytics = require("../../../Services/Analytics/NonNegativeAnalytics");
+const Sentry = require("../../../Config/sentry");
 let UserAuth = require("../../../Model/Auth");
 let WeeklyCreditAnalytics = require("../../../Services/PushNotification/NotificationThroughId/TotalCredits");
 let WeeklyCreditUsageTrend = require("../../../Services/PushNotification/NotificationThroughId/WeeklyCreditUsageTrend ");
@@ -29,6 +30,10 @@ let UserNotificationById = async (req, res) => {
       Success_Failure_Analytics,
     }));
   } catch (error) {
+    Sentry.withScope((scope) => {
+      scope.setTag("feature", "weekly_user_notification");
+      Sentry.captureException(error);
+    });
     console.log("internal error ina  user notifiocnat route ", error);
     return res
       .status(500)

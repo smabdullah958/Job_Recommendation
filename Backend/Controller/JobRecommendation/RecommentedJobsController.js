@@ -1,5 +1,6 @@
 let LinkedInProvider = require("../../Services/JobRecommendation/linkedinProvider");
 let IndeedProvider = require("../../Services/JobRecommendation/indeedProvider");
+let Sentry = require("../../Config/sentry");
 
 // const SendGA4WithStatus = require("../../Utilis/SendGA4WithStatus");
 
@@ -286,6 +287,10 @@ let RecommentedJobsController = async (req, res) => {
       remainingCalls: req.remainingCalls,
     });
   } catch (error) {
+    Sentry.withScope((scope) => {
+      scope.setTag("feature", "job_recommendations");
+      Sentry.captureException(error);
+    });
     console.log("Error in RecommentedJobsController:", error);
 
     // await SendGA4WithStatus(

@@ -32,8 +32,8 @@
     "node": "22.x"
   },
   "scripts": {
-    "start": "node --import ./Config/sentry.js Server.js",
-    "dev": "nodemon --exec \"node  --import ./Config/sentry.js\" Server.js",
+    "start": "node --env-file=.env --import ./Config/sentry.js Server.js",
+    "dev": "nodemon --exec \"node --env-file=.env --import ./Config/sentry.js\" Server.js",
     "build": "npm install",
     "lint": "eslint .",
     "test": "node --test"

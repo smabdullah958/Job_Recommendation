@@ -1,5 +1,6 @@
 let { validationResult } = require("express-validator");
 let SendGA4WithStatus = require("../../Utilis/SendGA4WithStatus");
+let Sentry = require("../../Config/sentry");
 
 let ResumeController = async (req, res) => {
   try {
@@ -24,6 +25,10 @@ let ResumeController = async (req, res) => {
       remainingCalls: req.remainingCalls, // remaining calls is come from a middleware which si used to check the daily usage
     });
   } catch (err) {
+    Sentry.withScope((scope) => {
+      scope.setTag("feature", "resume");
+      Sentry.captureException(err);
+    });
     await SendGA4WithStatus(
       process.env.Client_ID,
       "mock_interview",

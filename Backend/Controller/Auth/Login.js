@@ -1,5 +1,6 @@
 //it is used to get credits for a login
 let GetCreditsForRegistration = require("../../Utilis/GetCreditsForRegistration");
+let Sentry = require("../../Config/sentry");
 let UserModel = require("../../Model/Auth");
 let jwt = require("jsonwebtoken");
 let bcrypt = require("bcrypt");
@@ -69,6 +70,10 @@ let Login = async (req, res) => {
       UserId: ExistUser._id,
     });
   } catch (error) {
+    Sentry.withScope((scope) => {
+      scope.setTag("feature", "auth_login");
+      Sentry.captureException(error);
+    });
     console.log("some thing went wrong", error);
     res.status(500).json({ message: "some thing went wrong" });
   }

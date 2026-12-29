@@ -1,5 +1,6 @@
 let InterviewService = require("../../Services/Interview/InterviewService");
 let SendGA4WithStatus = require("../../Utilis/SendGA4WithStatus");
+let Sentry = require("../../Config/sentry");
 
 let InterviewController = async (req, res) => {
   try {
@@ -53,6 +54,10 @@ let InterviewController = async (req, res) => {
 
       return res.end();
     } catch (err) {
+      Sentry.withScope((scope) => {
+        scope.setTag("feature", "interview");
+        Sentry.captureException(err);
+      });
       console.log("Interview streaming error:", err);
 
       await SendGA4WithStatus(
@@ -71,6 +76,10 @@ let InterviewController = async (req, res) => {
       return res.end();
     }
   } catch (err) {
+    Sentry.withScope((scope) => {
+      scope.setTag("feature", "interview");
+      Sentry.captureException(err);
+    });
     console.log("Interview controller error:", err);
 
     if (!res.headersSent) {

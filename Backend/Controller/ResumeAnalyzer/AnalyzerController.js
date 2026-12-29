@@ -2,6 +2,7 @@ const PDFTextExtractor = require("../../Services/Analyzer/PDFTextExtractor");
 const chain = require("../../Services/Analyzer/ResumeAnalyzer");
 
 const SendGA4WithStatus = require("../../Utilis/SendGA4WithStatus");
+const Sentry = require("../../Config/sentry");
 
 let GenerateResumeHash = require("../../Utilis/ResumeHash");
 
@@ -124,6 +125,10 @@ let AnalyzerController = async (req, res) => {
 
     return res.end();
   } catch (err) {
+    Sentry.withScope((scope) => {
+      scope.setTag("feature", "resume_analyzer");
+      Sentry.captureException(err);
+    });
     console.log("internal error", err);
 
     await SendGA4WithStatus(
