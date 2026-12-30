@@ -48,15 +48,6 @@ app.get("/sentry-test", (req, res, next) => {
 // Keep this after routes so Sentry can capture errors passed through Express.
 Sentry.setupExpressErrorHandler(app);
 
-app.use((error, req, res, next) => {
-  if (res.headersSent) {
-    return next(error);
-  }
-
-  console.error("Unhandled request error:", error);
-  res.status(500).json({ message: "Internal server error" });
-});
-
 const StartServer = async () => {
   try {
     await ConnectRedis();
